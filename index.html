@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>THANOTOPHOBIA — 3D Solo Backrooms (v2.5)</title>
+<title>THANOTOPHOBIA — 3D Solo Backrooms (v2.7)</title>
 <style>
   :root {
     --bg: #0c0b08;
@@ -29,6 +29,7 @@
     padding: 0;
     width: 100%;
     height: 100%;
+    height: 100dvh;
     overflow: hidden;
     background: var(--bg);
     color: var(--ink);
@@ -636,6 +637,7 @@
   <div id="hud">
     <div class="hud-top">
       <div class="hud-left">
+        <div class="pill" style="color:#7dffbf;border-color:rgba(87,242,168,0.55);padding:5px 9px;">v2.7</div>
         <div class="pill" id="lvlBadge" style="color:#ffe055;">LEVEL 0 — Lobby</div>
         <div class="pill"><span class="hearts" id="heartsEl"></span></div>
         <div class="pill" id="keyBadge">🔑 Key: Needed</div>
@@ -655,7 +657,7 @@
     <div id="crosshair"></div>
     <div id="toastBox"></div>
 
-    <div id="ctrlTip">Click/Space/F: Shoot • Joystick matches Minimap N/S/W/E • W/S: Fwd/Back</div>
+    <div id="ctrlTip">v2.7 • Click / Space / F / FIRE: Shoot • Wheel / W/S / Arrow: Move • GPS Map matches 3D!</div>
 
     <!-- Holdable Item Hotbar -->
     <div id="hotbar">
@@ -681,11 +683,11 @@
 
     <!-- Mobile/iPad Touch Controls -->
     <div id="touchPad">
-      <div class="dpad-cluster" id="steerPad" title="Map-aligned Joystick: matches top-right minimap 1:1!">
-        <span class="steer-ring-lbl" style="top:5px;">N ↑</span>
-        <span class="steer-ring-lbl" style="bottom:5px;">S ↓</span>
-        <span class="steer-ring-lbl" style="left:6px;">W</span>
-        <span class="steer-ring-lbl" style="right:6px;">E</span>
+      <div class="dpad-cluster" id="steerPad" title="Drag wheel: Up=Forward, Down=Back, Left/Right=Turn (matches 3D & Minimap!)">
+        <span class="steer-ring-lbl" style="top:5px;">↑</span>
+        <span class="steer-ring-lbl" style="bottom:5px;">↓</span>
+        <span class="steer-ring-lbl" style="left:8px;">←</span>
+        <span class="steer-ring-lbl" style="right:8px;">→</span>
         <div class="steer-knob" id="steerKnob">▲</div>
       </div>
       <div class="action-cluster">
@@ -706,6 +708,7 @@
       <div class="badge-row">
         <div class="bug-badge">THERE STILL MIGHT BE BUGS!</div>
         <div class="solo-badge">SOLO ONLY • 100% OFFLINE</div>
+        <div class="solo-badge" style="border-color:#57f2a8;color:#7dffbf;background:rgba(87,242,168,0.16);">VERSION v2.7</div>
       </div>
 
       <div class="btn-row" style="margin-bottom:10px;">
@@ -792,7 +795,7 @@
       <div class="bug-badge" style="background:#65f5b0; transform:rotate(1deg); margin-bottom:10px;">ALL 11 LEVELS CLEARED!</div>
       <h1 class="title" style="font-size:clamp(24px,4.8vw,38px);">YOU ESCAPED THANOTOPHOBIA!</h1>
       <div class="sub">Solo Backrooms Complete (Levels 0–10)</div>
-      <p style="color:#e2f0e4; font-size:15px; margin:10px 0 18px;">Awesome exploring, dodging, and stunning! There still might be bugs — thanks for playing v2.5!</p>
+      <p style="color:#e2f0e4; font-size:15px; margin:10px 0 18px;">Awesome exploring, dodging, and stunning! There still might be bugs — thanks for playing v2.7!</p>
       <div class="btn-row">
         <button class="btn-primary" id="playAgainWinBtn">▶ Play Again from Level 0</button>
         <button class="btn-secondary" id="menuFromWinBtn">Level Select</button>
@@ -1334,7 +1337,7 @@
     animTime: 0,
     flicker: 1,
     flickerTimer: 0,
-    showTouch: ('ontouchstart' in window) || (navigator.maxTouchPoints > 0),
+    showTouch: true, // ALWAYS show circular steering wheel & FIRE button on desktop + mobile!
     adTurnMode: true,
     steer: { active: false, x: 0, y: 0 },
     rainDrops: Array.from({ length: 85 }, () => ({ x: Math.random(), y: Math.random(), len: 12 + Math.random() * 18, spd: 0.7 + Math.random() * 0.6 }))
@@ -1703,23 +1706,24 @@
     const fx = Math.cos(p.ang), fy = Math.sin(p.ang);
     const rx = -fy, ry = fx; // Exact right-hand screen vector (+90 deg clockwise)
 
-    // Joystick operates in EXACT fixed minimap screen coordinates:
-    // Up (-Y) = North on minimap, Down (+Y) = South, Left (-X) = West, Right (+X) = East!
+    // Circular Steering Wheel matches BIG 3D SCENE & HEADING-UP MINIMAP 1:1:
+    // Up = forward in 3D & UP on minimap | Down = back | Left = turn left | Right = turn right
     if (state.steer.active) {
       const mag = Math.hypot(state.steer.x, state.steer.y);
-      if (mag > 0.14) {
-        const ux = state.steer.x / mag;
-        const uy = state.steer.y / mag;
-        dx += ux;
-        dy += uy;
-        // Smoothly rotate the 3D camera & minimap arrow to face exact movement direction!
-        const targetAng = Math.atan2(uy, ux);
-        let diff = targetAng - p.ang;
-        while (diff > Math.PI) diff -= Math.PI * 2;
-        while (diff < -Math.PI) diff += Math.PI * 2;
-        p.ang += diff * Math.min(1, dt * 11);
-        while (p.ang > Math.PI) p.ang -= Math.PI * 2;
-        while (p.ang < -Math.PI) p.ang += Math.PI * 2;
+      if (mag > 0.12) {
+        // Horizontal tilt smoothly turns left/right
+        if (Math.abs(state.steer.x) > 0.14) {
+          p.ang += state.steer.x * turnSpd * 1.15 * dt;
+          while (p.ang > Math.PI) p.ang -= Math.PI * 2;
+          while (p.ang < -Math.PI) p.ang += Math.PI * 2;
+        }
+        // Vertical tilt moves strictly forward (up) or backward (down) along updated facing angle
+        const nfx = Math.cos(p.ang), nfy = Math.sin(p.ang);
+        const fwdAmt = -state.steer.y; // up (negative y) => +forward
+        if (Math.abs(fwdAmt) > 0.10) {
+          dx += nfx * fwdAmt;
+          dy += nfy * fwdAmt;
+        }
       }
     }
 
@@ -2341,32 +2345,42 @@
     const cb = document.getElementById('compassBar');
     if (cb) cb.textContent = `▲ ${getCompassLabel(state.player.ang)}`;
 
-    // Full-map overview: fits 100% of every wall/corridor with clean padding!
-    const pad = 12;
-    const cell = Math.min((mw - pad * 2) / state.cols, (mh - pad * 2) / state.rows);
-    const ox = (mw - state.cols * cell) / 2;
-    const oy = (mh - state.rows * cell) / 2;
+    // Unclipped Heading-Up Full Minimap:
+    // Rotates around MAP CENTER using constant diagonal scale so ALL 4 corners stay 100% inside at 0-360 deg!
+    // Big 3D Forward = Minimap UP | Back = DOWN | Left = LEFT | Right = RIGHT
+    const pad = 14;
+    const diag = Math.hypot(state.cols, state.rows);
+    const cell = (Math.min(mw, mh) - pad * 2) / diag;
+    const midX = mw / 2;
+    const midY = mh / 2;
+    const mapCX = state.cols / 2;
+    const mapCY = state.rows / 2;
+    const rot = -state.player.ang - Math.PI / 2;
+    const cosR = Math.cos(rot);
+    const sinR = Math.sin(rot);
 
-    mctx.fillStyle = 'rgba(12, 11, 8, 0.90)';
+    mctx.fillStyle = 'rgba(12, 11, 8, 0.92)';
     mctx.fillRect(0, 0, mw, mh);
+
+    mctx.save();
+    mctx.translate(midX, midY);
+    mctx.rotate(rot);
+    mctx.translate(-mapCX * cell, -mapCY * cell);
 
     // Walls & floors
     for (let r = 0; r < state.rows; r++) {
       for (let c = 0; c < state.cols; c++) {
-        mctx.fillStyle = state.map[r][c] === 1 ? 'rgba(225,205,125,0.62)' : 'rgba(30,27,18,0.92)';
-        mctx.fillRect(ox + c * cell, oy + r * cell, cell - 0.6, cell - 0.6);
+        mctx.fillStyle = state.map[r][c] === 1 ? 'rgba(225,205,125,0.68)' : 'rgba(30,27,18,0.94)';
+        mctx.fillRect(c * cell, r * cell, cell - 0.35, cell - 0.35);
       }
     }
 
     // Items: Key (gold), Exit Door (emerald), Balloon Trap (red)
     for (const it of state.items) {
       if (it.taken) continue;
-      const ix = ox + it.x * cell;
-      const iy = oy + it.y * cell;
-      const sz = Math.max(4.5, cell * 0.42);
       mctx.fillStyle = it.type === 'key' ? '#ffe055' : it.type === 'door' ? '#57f2a8' : '#ff4b4b';
       mctx.beginPath();
-      mctx.arc(ix, iy, sz, 0, Math.PI * 2);
+      mctx.arc(it.x * cell, it.y * cell, Math.max(4.5, cell * 0.48), 0, Math.PI * 2);
       mctx.fill();
       mctx.strokeStyle = '#14110a';
       mctx.lineWidth = 1.2;
@@ -2377,7 +2391,7 @@
     if (state.ally && state.ally.active) {
       mctx.fillStyle = '#57d8ff';
       mctx.beginPath();
-      mctx.arc(ox + state.ally.x * cell, oy + state.ally.y * cell, Math.max(4, cell * 0.34), 0, Math.PI * 2);
+      mctx.arc(state.ally.x * cell, state.ally.y * cell, Math.max(4.0, cell * 0.38), 0, Math.PI * 2);
       mctx.fill();
     }
 
@@ -2386,53 +2400,46 @@
       if (!e.alive) continue;
       mctx.fillStyle = e.stunTimer > 0 ? '#78e7ff' : '#ff6b61';
       mctx.beginPath();
-      mctx.arc(ox + e.x * cell, oy + e.y * cell, Math.max(3.6, cell * 0.28), 0, Math.PI * 2);
+      mctx.arc(e.x * cell, e.y * cell, Math.max(3.6, cell * 0.32), 0, Math.PI * 2);
       mctx.fill();
     }
+    mctx.restore();
 
-    // Player FOV cone + crisp directional arrow matching exact (cos(ang), sin(ang))!
-    const px = ox + state.player.x * cell;
-    const py = oy + state.player.y * cell;
-    const coneLen = Math.max(18, cell * 2.2);
+    // Compute player's TRUE rotated screen position on the minimap
+    const relX = (state.player.x - mapCX) * cell;
+    const relY = (state.player.y - mapCY) * cell;
+    const px = midX + (relX * cosR - relY * sinR);
+    const py = midY + (relX * sinR + relY * cosR);
+
+    // Draw player FOV cone + yellow arrow ALWAYS pointing STRAIGHT UP matching big 3D scene!
     mctx.save();
     mctx.translate(px, py);
-    mctx.rotate(state.player.ang);
-    mctx.fillStyle = 'rgba(255, 232, 92, 0.26)';
+    mctx.fillStyle = 'rgba(255, 232, 92, 0.28)';
     mctx.beginPath();
     mctx.moveTo(0, 0);
-    mctx.arc(0, 0, coneLen, -0.5, 0.5);
+    mctx.arc(0, 0, Math.max(20, cell * 2.6), -Math.PI / 2 - 0.5, -Math.PI / 2 + 0.5);
     mctx.closePath();
     mctx.fill();
 
-    const aSz = Math.max(6, cell * 0.52);
     mctx.fillStyle = '#ffe85c';
     mctx.strokeStyle = '#181409';
     mctx.lineWidth = 1.8;
     mctx.beginPath();
-    mctx.moveTo(aSz * 1.15, 0);
-    mctx.lineTo(-aSz * 0.75, -aSz * 0.68);
-    mctx.lineTo(-aSz * 0.38, 0);
-    mctx.lineTo(-aSz * 0.75, aSz * 0.68);
+    mctx.moveTo(0, -10);
+    mctx.lineTo(7, 7);
+    mctx.lineTo(0, 3.5);
+    mctx.lineTo(-7, 7);
     mctx.closePath();
     mctx.fill();
     mctx.stroke();
     mctx.restore();
 
-    // Subtle full-map label bottom-left
-    mctx.fillStyle = 'rgba(255, 238, 168, 0.75)';
-    mctx.font = 'bold 16px sans-serif';
-    mctx.textAlign = 'left';
-    mctx.fillText('MAP (tap)', 8, mh - 8);
-    // Subtle cardinal labels matching the bottom-left joystick 1:1
-    mctx.fillStyle = 'rgba(255, 232, 120, 0.78)';
+    mctx.fillStyle = 'rgba(255, 238, 168, 0.80)';
     mctx.font = 'bold 14px sans-serif';
-    mctx.textAlign = 'center';
-    mctx.fillText('N', mw / 2, 14);
-    mctx.fillText('S', mw / 2, mh - 6);
     mctx.textAlign = 'left';
-    mctx.fillText('W', 6, mh / 2 + 5);
-    mctx.textAlign = 'right';
-    mctx.fillText('E', mw - 6, mh / 2 + 5);
+    mctx.fillText('FULL MAP (tap)', 8, mh - 8);
+    mctx.textAlign = 'center';
+    mctx.fillText('↑', midX, 16);
   }
 
   // ==================== CONTROLS & WIRING ====================
@@ -2514,13 +2521,27 @@
 
     // Canvas drag strictly rotates camera (left/right); use Scroll Wheel, W/S/Up/Down, or Steering Arrow to move!
   });
-  window.addEventListener('pointerup', (e) => {
-    if (dragging && state.mode === 'playing' && dragBtn === 0 && totalDragDist < 8) {
+  let lastShotClickMs = 0;
+  function tryClickShoot(distMoved) {
+    const now = performance.now();
+    if (state.mode === 'playing' && distMoved < 10 && now - lastShotClickMs > 90) {
+      lastShotClickMs = now;
       fireWeapon();
+    }
+  }
+  window.addEventListener('pointerup', (e) => {
+    if (dragging && dragBtn === 0) {
+      tryClickShoot(totalDragDist);
     }
     dragging = false;
   });
   window.addEventListener('pointercancel', () => { dragging = false; });
+  // Extra fallback for browsers/trackpads where click fires cleanly without pointerup matching
+  canvas.addEventListener('click', (e) => {
+    if (e.button === 0 && totalDragDist < 10) {
+      tryClickShoot(0);
+    }
+  });
 
   // Mouse wheel: scroll UP = move forward, scroll DOWN = move backward!
   canvas.addEventListener('wheel', (e) => {
@@ -2601,7 +2622,9 @@
     btn.addEventListener('pointercancel', off);
     btn.addEventListener('pointerleave', off);
   });
-  document.getElementById('fireTouchBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); fireWeapon(); });
+  const fireBtnEl = document.getElementById('fireTouchBtn');
+  fireBtnEl.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); tryClickShoot(0); });
+  fireBtnEl.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); tryClickShoot(0); });
 
   // UI buttons
   document.getElementById('playL0Btn').addEventListener('click', () => { AudioSys.init(); AudioSys.resume(); loadLevel(0); });
