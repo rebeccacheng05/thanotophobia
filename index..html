@@ -1,0 +1,2685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>THANOTOPHOBIA — 3D Solo Backrooms (v2.7)</title>
+<style>
+  :root {
+    --bg: #0c0b08;
+    --panel: rgba(18, 16, 12, 0.90);
+    --border: rgba(235, 210, 122, 0.42);
+    --gold: #ffe055;
+    --mint: #57f2a8;
+    --cyan: #57d8ff;
+    --coral: #ff6b61;
+    --ink: #f7f1d5;
+    --muted: #bfb488;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, -apple-system, sans-serif;
+    touch-action: none;
+  }
+
+  #app {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  #view3d {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: #0d0c09;
+    cursor: crosshair;
+  }
+
+  /* ---- HUD ---- */
+  #hud {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    display: none;
+    z-index: 15;
+  }
+  #hud.visible { display: block; }
+
+  .hud-top {
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .hud-left, .hud-right {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+    pointer-events: auto;
+  }
+
+  .pill {
+    background: rgba(15, 13, 9, 0.78);
+    border: 1.5px solid rgba(235, 210, 122, 0.4);
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+  }
+
+  .pill.o2 {
+    border-color: rgba(87, 216, 255, 0.65);
+    color: #8ee7ff;
+  }
+  .pill.o2.low {
+    border-color: #ff5b52;
+    color: #ff9a94;
+    animation: pulseWarn 0.8s infinite;
+  }
+  .pill.key-yes {
+    border-color: var(--mint);
+    color: var(--mint);
+  }
+  @keyframes pulseWarn {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.06); }
+  }
+
+  .hearts {
+    display: inline-flex;
+    gap: 3px;
+    align-items: center;
+  }
+  .heart {
+    font-size: 15px;
+    line-height: 1;
+    transition: opacity 0.2s;
+  }
+  .heart.lost { opacity: 0.22; }
+
+  .icon-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    border: 1.5px solid rgba(235, 210, 122, 0.42);
+    background: rgba(15, 13, 9, 0.82);
+    color: var(--ink);
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .icon-btn:hover { background: rgba(65, 56, 30, 0.92); }
+
+  /* Compass heading bar */
+  #compassBar {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15, 13, 9, 0.78);
+    border: 1.5px solid rgba(235, 210, 122, 0.42);
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    color: #ffe878;
+    pointer-events: none;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+  }
+  .ad-toggle-btn {
+    height: 36px;
+    padding: 0 10px;
+    border-radius: 10px;
+    border: 1.5px solid rgba(235, 210, 122, 0.42);
+    background: rgba(15, 13, 9, 0.82);
+    color: #ffe878;
+    font-size: 11px;
+    font-weight: 900;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .ad-toggle-btn:hover { background: rgba(65, 56, 30, 0.92); }
+
+  /* Minimap */
+  #minimap {
+    position: absolute;
+    top: 52px;
+    right: 10px;
+    width: 148px;
+    height: 132px;
+    border-radius: 11px;
+    border: 1.5px solid rgba(235, 210, 122, 0.55);
+    background: rgba(10, 9, 6, 0.84);
+    box-shadow: 0 4px 14px rgba(0,0,0,0.52);
+    cursor: pointer;
+    pointer-events: auto;
+    transition: width 0.16s ease, height 0.16s ease;
+    z-index: 24;
+  }
+  #minimap.expanded {
+    width: min(88vw, 340px);
+    height: min(72vh, 300px);
+    border-color: #ffe055;
+    box-shadow: 0 14px 40px rgba(0,0,0,0.75);
+  }
+
+  /* Crosshair */
+  #crosshair {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 18px;
+    height: 18px;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    opacity: 0.78;
+  }
+  #crosshair::before, #crosshair::after {
+    content: "";
+    position: absolute;
+    background: #fff6c9;
+    box-shadow: 0 0 4px rgba(0,0,0,0.8);
+  }
+  #crosshair::before { left: 8px; top: 1px; width: 2px; height: 16px; }
+  #crosshair::after { top: 8px; left: 1px; width: 16px; height: 2px; }
+
+  /* Slim non-blocking status bar (never covers forward corridor view!) */
+  #toastBox {
+    position: absolute;
+    top: 50px;
+    left: 10px;
+    max-width: calc(100vw - 170px);
+    display: flex;
+    align-items: center;
+    z-index: 18;
+    pointer-events: none;
+  }
+  .toast {
+    background: rgba(24, 21, 12, 0.76);
+    color: #ffe878;
+    border: 1.5px solid rgba(255, 224, 85, 0.55);
+    border-radius: 999px;
+    padding: 4px 11px;
+    font-size: 11.5px;
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.35);
+    backdrop-filter: blur(4px);
+  }
+  .toast.cyan { color: #8ee7ff; border-color: rgba(111, 227, 255, 0.65); }
+  .toast.coral { color: #ff9c94; border-color: rgba(255, 130, 120, 0.7); }
+  .toast.mint { color: #7dffbf; border-color: rgba(101, 245, 176, 0.65); }
+
+  #ctrlTip {
+    position: absolute;
+    bottom: 16px;
+    left: 12px;
+    background: rgba(14, 12, 9, 0.62);
+    border: 1px solid rgba(235, 210, 122, 0.28);
+    border-radius: 10px;
+    padding: 4px 9px;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: rgba(245, 234, 185, 0.85);
+    pointer-events: none;
+    z-index: 16;
+  }
+  @media (max-width: 720px) {
+    #ctrlTip { display: none; }
+  }
+
+  /* Hotbar */
+  #hotbar {
+    position: absolute;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 8px;
+    pointer-events: auto;
+    z-index: 22;
+  }
+  .slot {
+    width: 82px;
+    height: 62px;
+    border-radius: 12px;
+    background: rgba(16, 14, 10, 0.82);
+    border: 2px solid rgba(235, 210, 122, 0.35);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.1s ease, border-color 0.15s ease;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.45);
+  }
+  .slot.active {
+    border-color: var(--gold);
+    background: rgba(58, 49, 24, 0.90);
+    transform: translateY(-4px);
+    box-shadow: 0 0 16px rgba(255, 224, 85, 0.38);
+  }
+  .slot.locked {
+    opacity: 0.45;
+  }
+  .slot-key {
+    position: absolute;
+    top: 3px;
+    left: 6px;
+    font-size: 10px;
+    font-weight: 900;
+    color: var(--gold);
+  }
+  .slot-ammo {
+    position: absolute;
+    top: 3px;
+    right: 6px;
+    font-size: 10px;
+    font-weight: 900;
+    color: var(--cyan);
+  }
+  .slot-ico { font-size: 20px; line-height: 1.1; }
+  .slot-name {
+    font-size: 9.5px;
+    font-weight: 800;
+    text-align: center;
+    line-height: 1.05;
+    color: var(--ink);
+    margin-top: 2px;
+  }
+
+  /* Touch controls */
+  #touchPad {
+    position: absolute;
+    bottom: 84px;
+    left: 14px;
+    right: 14px;
+    display: none;
+    justify-content: space-between;
+    align-items: flex-end;
+    pointer-events: none;
+    z-index: 20;
+  }
+  #touchPad.visible { display: flex; }
+
+  .dpad-cluster {
+    position: relative;
+    width: 132px;
+    height: 132px;
+    border-radius: 50%;
+    background: rgba(18, 16, 11, 0.56);
+    border: 2px solid rgba(255, 224, 85, 0.45);
+    pointer-events: auto;
+    touch-action: none;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .steer-ring-lbl {
+    position: absolute;
+    font-size: 10px;
+    font-weight: 900;
+    color: rgba(255, 232, 120, 0.65);
+    pointer-events: none;
+  }
+  .steer-knob {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: linear-gradient(180deg, #ffe969 0%, #d9a724 100%);
+    border: 2.5px solid #211a06;
+    color: #1c1505;
+    font-size: 24px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+    pointer-events: none;
+    transform: translate(0px, 0px) rotate(0deg);
+    transition: transform 0.04s linear;
+  }
+  .tbtn {
+    position: absolute;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    border: 2px solid rgba(235, 210, 122, 0.5);
+    background: rgba(18, 16, 11, 0.68);
+    color: #fff3b8;
+    font-size: 18px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .tbtn:active, .tbtn.active {
+    background: rgba(255, 224, 85, 0.85);
+    color: #1f1907;
+  }
+  .t-up { top: 0; left: 44px; }
+  .t-down { bottom: 0; left: 44px; }
+  .t-left { top: 44px; left: 0; }
+  .t-right { top: 44px; right: 0; }
+
+  .action-cluster {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    pointer-events: auto;
+  }
+  .turn-row { display: flex; gap: 8px; }
+  .tbtn-inline {
+    width: 48px;
+    height: 44px;
+    border-radius: 12px;
+    border: 2px solid rgba(235, 210, 122, 0.5);
+    background: rgba(18, 16, 11, 0.68);
+    color: #fff3b8;
+    font-size: 17px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+  .tbtn-inline:active, .tbtn-inline.active {
+    background: rgba(255, 224, 85, 0.85);
+    color: #1f1907;
+  }
+  .fire-btn {
+    width: 104px;
+    height: 52px;
+    border-radius: 14px;
+    border: 2.5px solid #2b1d00;
+    background: linear-gradient(180deg, #ffe55e 0%, #e0ab25 100%);
+    color: #1e1705;
+    font-size: 15px;
+    font-weight: 900;
+    letter-spacing: 0.6px;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.45);
+  }
+  .fire-btn:active { transform: scale(0.95); }
+
+  /* ---- Overlays ---- */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    background: radial-gradient(circle at center, rgba(16, 14, 10, 0.56), rgba(6, 5, 4, 0.90));
+    backdrop-filter: blur(4px);
+    z-index: 35;
+    overflow-y: auto;
+  }
+  .overlay.visible { display: flex; }
+
+  .card {
+    width: min(96vw, 760px);
+    max-height: 94vh;
+    overflow-y: auto;
+    background: var(--panel);
+    border: 2px solid var(--border);
+    border-radius: 22px;
+    padding: 20px 22px;
+    text-align: center;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.7);
+  }
+
+  h1.title {
+    margin: 0;
+    font-size: clamp(28px, 5.4vw, 48px);
+    letter-spacing: 3px;
+    color: #fae67e;
+    text-shadow: 0 4px 0 #5a4c1b, 0 0 24px rgba(250, 230, 126, 0.35);
+    line-height: 1.05;
+  }
+  .sub {
+    margin: 5px 0 10px;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .badge-row {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .bug-badge {
+    display: inline-block;
+    background: #ffde3b;
+    color: #1c1607;
+    font-weight: 900;
+    font-size: clamp(12px, 2.2vw, 15px);
+    padding: 6px 14px;
+    border-radius: 9px;
+    border: 2.5px dashed #1c1607;
+    transform: rotate(-2deg);
+    box-shadow: 3px 3px 0 #5a4a12;
+  }
+  .solo-badge {
+    display: inline-block;
+    background: rgba(87, 216, 255, 0.16);
+    border: 1.5px solid var(--cyan);
+    color: #8ee7ff;
+    font-weight: 900;
+    font-size: 12px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    letter-spacing: 0.7px;
+  }
+
+  .lvl-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    gap: 7px;
+    margin: 10px 0 14px;
+    text-align: left;
+  }
+  .lvl-card {
+    background: rgba(255, 244, 194, 0.06);
+    border: 1.5px solid rgba(255, 238, 168, 0.22);
+    border-radius: 11px;
+    padding: 7px 8px;
+    cursor: pointer;
+    color: var(--ink);
+    transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+  }
+  .lvl-card:hover {
+    border-color: var(--gold);
+    background: rgba(255, 224, 85, 0.14);
+    transform: translateY(-2px);
+  }
+  .lvl-card .lnum { font-size: 11px; font-weight: 900; color: var(--gold); }
+  .lvl-card .lname { font-size: 12px; font-weight: 800; line-height: 1.15; margin-top: 2px; }
+  .lvl-card .ltag { font-size: 10px; color: var(--muted); margin-top: 3px; line-height: 1.1; }
+
+  .btn-row {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+  .btn-primary {
+    background: linear-gradient(180deg, #ffe969 0%, #e4b62b 100%);
+    color: #1f1907;
+    border: 2.5px solid #2b2309;
+    border-radius: 13px;
+    padding: 11px 28px;
+    font-size: 17px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #5b4810;
+  }
+  .btn-primary:hover { filter: brightness(1.06); transform: translateY(-1px); }
+  .btn-secondary {
+    background: rgba(255, 244, 194, 0.10);
+    color: var(--ink);
+    border: 1.5px solid rgba(255, 238, 168, 0.35);
+    border-radius: 12px;
+    padding: 10px 16px;
+    font-size: 13.5px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .btn-secondary:hover { background: rgba(255, 244, 194, 0.20); }
+
+  /* Field Guide table */
+  .guide-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 10px;
+    text-align: left;
+    margin: 12px 0;
+  }
+  .guide-box {
+    background: rgba(255, 244, 194, 0.06);
+    border: 1px solid rgba(255, 238, 168, 0.2);
+    border-radius: 13px;
+    padding: 11px 13px;
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+  .guide-box h3 {
+    margin: 0 0 6px;
+    font-size: 13.5px;
+    color: var(--gold);
+    letter-spacing: 0.4px;
+  }
+  .spd-row {
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 1px dashed rgba(255, 244, 194, 0.15);
+    padding: 4px 0;
+    gap: 8px;
+  }
+  .spd-row:last-child { border-bottom: none; }
+  .spd-tag {
+    font-weight: 900;
+    font-size: 11px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .st-fast { background: #ff6b61; color: #240502; }
+  .st-abit { background: #ffab4a; color: #2b1400; }
+  .st-mid { background: #ffe055; color: #292000; }
+  .st-slow { background: #8ee7ff; color: #05222c; }
+  .st-none { background: #b8b0cc; color: #191326; }
+
+  .hint-line {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-top: 10px;
+  }
+
+  @media (max-width: 600px) {
+    #minimap { width: 118px; height: 104px; top: 52px; right: 8px; }
+    #toastBox { top: 50px; left: 8px; max-width: calc(100vw - 134px); }
+    .toast { font-size: 10.5px; padding: 3px 9px; }
+    .slot { width: 72px; height: 56px; }
+    .card { padding: 14px 13px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="view3d" aria-label="Thanotophobia 3D Backrooms view"></canvas>
+
+  <!-- Active HUD -->
+  <div id="hud">
+    <div class="hud-top">
+      <div class="hud-left">
+        <div class="pill" style="color:#7dffbf;border-color:rgba(87,242,168,0.55);padding:5px 9px;">v2.7</div>
+        <div class="pill" id="lvlBadge" style="color:#ffe055;">LEVEL 0 — Lobby</div>
+        <div class="pill"><span class="hearts" id="heartsEl"></span></div>
+        <div class="pill" id="keyBadge">🔑 Key: Needed</div>
+        <div class="pill o2" id="o2Badge" style="display:none;">🫁 O2: 05:00</div>
+      </div>
+      <div class="hud-right">
+        <button class="ad-toggle-btn" id="adModeBtn" title="Switch A/D between Turn and Strafe">A/D: TURN</button>
+        <button class="icon-btn" id="guideBtnHud" title="Field Guide / Speed Chart">📖</button>
+        <button class="icon-btn" id="touchToggleHud" title="Toggle Touch Controls">🎮</button>
+        <button class="icon-btn" id="muteBtnHud" title="Mute / Unmute">🔊</button>
+        <button class="icon-btn" id="menuBtnHud" title="Level Select / Menu">☰</button>
+      </div>
+    </div>
+
+    <canvas id="minimap" width="296" height="264" title="Tap to expand full map" aria-label="Full Level Minimap"></canvas>
+    <div id="compassBar">▲ E</div>
+    <div id="crosshair"></div>
+    <div id="toastBox"></div>
+
+    <div id="ctrlTip">v2.7 • Click / Space / F / FIRE: Shoot • Wheel / W/S / Arrow: Move • GPS Map matches 3D!</div>
+
+    <!-- Holdable Item Hotbar -->
+    <div id="hotbar">
+      <div class="slot active" data-slot="0" id="slot0">
+        <span class="slot-key">1</span>
+        <span class="slot-ammo">∞</span>
+        <span class="slot-ico">🔫</span>
+        <span class="slot-name">Shotgun (10s)</span>
+      </div>
+      <div class="slot" data-slot="1" id="slot1">
+        <span class="slot-key">2</span>
+        <span class="slot-ammo">∞</span>
+        <span class="slot-ico">⚡</span>
+        <span class="slot-name">Glock-17 (2s)</span>
+      </div>
+      <div class="slot locked" data-slot="2" id="slot2">
+        <span class="slot-key">3</span>
+        <span class="slot-ammo" id="keySlotState">🔒</span>
+        <span class="slot-ico">🔑</span>
+        <span class="slot-name">Exit Key</span>
+      </div>
+    </div>
+
+    <!-- Mobile/iPad Touch Controls -->
+    <div id="touchPad">
+      <div class="dpad-cluster" id="steerPad" title="Drag wheel: Up=Forward, Down=Back, Left/Right=Turn (matches 3D & Minimap!)">
+        <span class="steer-ring-lbl" style="top:5px;">↑</span>
+        <span class="steer-ring-lbl" style="bottom:5px;">↓</span>
+        <span class="steer-ring-lbl" style="left:8px;">←</span>
+        <span class="steer-ring-lbl" style="right:8px;">→</span>
+        <div class="steer-knob" id="steerKnob">▲</div>
+      </div>
+      <div class="action-cluster">
+        <div class="turn-row">
+          <button class="tbtn-inline" data-act="strafeL" title="Strafe Left">⏴</button>
+          <button class="tbtn-inline" data-act="strafeR" title="Strafe Right">⏵</button>
+        </div>
+        <button class="fire-btn" id="fireTouchBtn">USE / FIRE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TITLE SCREEN -->
+  <div class="overlay visible" id="titleOverlay">
+    <div class="card">
+      <h1 class="title">THANOTOPHOBIA</h1>
+      <div class="sub">3D Solo Backrooms • 11 Levels (0–10)</div>
+      <div class="badge-row">
+        <div class="bug-badge">THERE STILL MIGHT BE BUGS!</div>
+        <div class="solo-badge">SOLO ONLY • 100% OFFLINE</div>
+        <div class="solo-badge" style="border-color:#57f2a8;color:#7dffbf;background:rgba(87,242,168,0.16);">VERSION v2.7</div>
+      </div>
+
+      <div class="btn-row" style="margin-bottom:10px;">
+        <button class="btn-primary" id="playL0Btn">▶ START LEVEL 0</button>
+        <button class="btn-secondary" id="openGuideBtn">📖 Speed Chart &amp; Items</button>
+        <button class="btn-secondary" id="muteBtnTitle">🔊 Sound: ON</button>
+      </div>
+
+      <div style="font-size:12px; font-weight:800; color:#d8cb90; text-align:left; margin:8px 0 4px;">
+        Jump directly to any level (0–10):
+      </div>
+      <div class="lvl-grid" id="levelGrid"></div>
+
+      <div class="hint-line">
+        <strong>Click / Space / F:</strong> Shoot &nbsp;•&nbsp; <strong>W/S/↑/↓, Scroll or Arrow Pad:</strong> Move &nbsp;•&nbsp; <strong>A/D/←/→ or Drag←→:</strong> Turn &nbsp;•&nbsp; <strong>1/2/3:</strong> Items &nbsp;•&nbsp; <strong>🎮:</strong> On-Screen Pad
+      </div>
+    </div>
+  </div>
+
+  <!-- FIELD GUIDE / BESTIARY MODAL -->
+  <div class="overlay" id="guideOverlay">
+    <div class="card" style="text-align:left;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <h2 style="margin:0; color:#ffe055; font-size:22px;">Field Guide &amp; Speed Chart</h2>
+        <button class="btn-secondary" id="closeGuideBtn">✕ Close</button>
+      </div>
+      <div class="guide-grid">
+        <div class="guide-box">
+          <h3>Entity Speed Chart</h3>
+          <div class="spd-row"><span><strong>Spider Thing</strong></span><span class="spd-tag st-fast">Fast</span></div>
+          <div class="spd-row"><span><strong>The Thing (Level 8)</strong></span><span class="spd-tag st-abit">A bit fast</span></div>
+          <div class="spd-row"><span><strong>Hound</strong> <em style="color:#d6ca98;">(“not a cat! a dog with girl hair!”)</em></span><span class="spd-tag st-abit">A bit fast</span></div>
+          <div class="spd-row"><span><strong>SCP-096</strong></span><span class="spd-tag st-mid">Mid</span></div>
+          <div class="spd-row"><span><strong>Skin Stealer</strong></span><span class="spd-tag st-mid">Mid</span></div>
+          <div class="spd-row"><span><strong>Partygoer</strong> (Balloon trap!)</span><span class="spd-tag st-slow">Slow</span></div>
+          <div class="spd-row"><span><strong>Bacteria</strong> (wire creature)</span><span class="spd-tag st-slow">Slow</span></div>
+          <div class="spd-row"><span><strong>Windows</strong> (stationary trap)</span><span class="spd-tag st-none">Doesn't move</span></div>
+        </div>
+        <div class="guide-box">
+          <h3>Items &amp; Allies</h3>
+          <p style="margin:4px 0;">🔫 <strong>Double Barrel Shotgun</strong> (holdable, <code>∞ ammo</code>): Stuns any monster for <strong>10 seconds</strong>!</p>
+          <p style="margin:4px 0;">⚡ <strong>Glock-17</strong> (holdable, <code>∞ ammo</code>): Stuns any monster for <strong>2 seconds</strong> (faster reload)!</p>
+          <p style="margin:4px 0;">🔑 <strong>Key</strong> (holdable): Unlocks the glowing exit door to escape each level.</p>
+          <p style="margin:4px 0;">🎈 <strong>Balloon</strong> (NOT holdable!): <em>Do NOT touch it</em> — popping it immediately summons a <strong>Partygoer</strong>!</p>
+          <p style="margin:4px 0;">💙 <strong>Partypooper</strong> (friendly ally): Follows you in Pipe Dreams &amp; dark halls and defeats nearby monsters for you!</p>
+          <p style="margin:4px 0;">👁 <strong>Smiler</strong>: Glowing eyes &amp; grin piercing the fog — stun or dodge!</p>
+        </div>
+      </div>
+      <div class="hint-line" style="text-align:center;">
+        Note: Level 2 (Pipe Dreams) has a <strong>5-minute Oxygen timer</strong>. Level 4 (Abandoned Office) has <strong>NO entities</strong> and rains 99% of the time!
+      </div>
+    </div>
+  </div>
+
+  <!-- LEVEL CLEAR -->
+  <div class="overlay" id="clearOverlay">
+    <div class="card">
+      <h1 class="title" style="color:#65f5b0; font-size:clamp(24px,4.8vw,40px);">DOOR UNLOCKED!</h1>
+      <div class="sub" id="clearSub">Advancing to next level...</div>
+      <p id="clearNote" style="color:#ece0ac; font-size:15px; margin:8px 0 18px;"></p>
+      <div class="btn-row">
+        <button class="btn-primary" id="nextLevelBtn">Enter Next Level →</button>
+        <button class="btn-secondary" id="menuFromClearBtn">Level Select</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME OVER -->
+  <div class="overlay" id="gameOverOverlay">
+    <div class="card">
+      <h1 class="title" style="color:#ff7e75; font-size:clamp(26px,5vw,42px);" id="goTitle">Caught!</h1>
+      <div class="sub" id="goSub">Try again — solo mode</div>
+      <p id="goMsg" style="color:#e9dcab; font-size:15px; margin:8px 0 18px;"></p>
+      <div class="btn-row">
+        <button class="btn-primary" id="retryBtn">↺ Retry Level</button>
+        <button class="btn-secondary" id="menuFromGoBtn">Level Select</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VICTORY -->
+  <div class="overlay" id="victoryOverlay">
+    <div class="card">
+      <div class="bug-badge" style="background:#65f5b0; transform:rotate(1deg); margin-bottom:10px;">ALL 11 LEVELS CLEARED!</div>
+      <h1 class="title" style="font-size:clamp(24px,4.8vw,38px);">YOU ESCAPED THANOTOPHOBIA!</h1>
+      <div class="sub">Solo Backrooms Complete (Levels 0–10)</div>
+      <p style="color:#e2f0e4; font-size:15px; margin:10px 0 18px;">Awesome exploring, dodging, and stunning! There still might be bugs — thanks for playing v2.7!</p>
+      <div class="btn-row">
+        <button class="btn-primary" id="playAgainWinBtn">▶ Play Again from Level 0</button>
+        <button class="btn-secondary" id="menuFromWinBtn">Level Select</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ==================== LEVEL DEFINITIONS (0 to 10) ====================
+  // Legend:
+  // '#' = wall, '.' = floor, 'P' = player spawn, 'K' = Key, 'D' = Exit Door
+  // 'B' = Balloon trap (summons Partygoer!), 'A' = Partypooper friendly ally
+  // 'h' = Hound, 's' = Skin Stealer, 'b' = Bacteria, 'p' = Spider Thing
+  // 'm' = Smiler, '0' = SCP-096, 't' = The Thing in Level 8, 'w' = Windows trap
+
+  const LEVELS = [
+    {
+      id: 0, name: 'Lobby', theme: 'lobby',
+      tag: 'Hound • Skin Stealer • Bacteria',
+      note: 'Find the Key to unlock the Exit Door. Hounds have long girl hair — not a cat!',
+      map: [
+        '#############',
+        '#P..#...h...#',
+        '#.#.#.#####.#',
+        '#.#...#...#.#',
+        '#.###.#.#.#.#',
+        '#...#B..#...#',
+        '#.#.#####.#.#',
+        '#.#..s..#.#.#',
+        '#.###.###.#.#',
+        '#..b..#K..#.#',
+        '#.#.###.###.#',
+        '#.#........D#',
+        '#############',
+      ]
+    },
+    {
+      id: 1, name: 'Habitable Zone', theme: 'habitable',
+      tag: 'Hound • Spider Thing • Smiler',
+      note: 'Spider Thing is FAST! Use Shotgun (1) for a 10s stun or Glock-17 (2) for 2s!',
+      map: [
+        '#############',
+        '#P..#...p...#',
+        '#.#.#.#####.#',
+        '#.#...#...#.#',
+        '#.###.#.#.#.#',
+        '#...#...#B..#',
+        '###.#####.#.#',
+        '#..m..#...#.#',
+        '#.#.#.#.###.#',
+        '#.#.#h..#K..#',
+        '#...###.###.#',
+        '#.#........D#',
+        '#############',
+      ]
+    },
+    {
+      id: 2, name: 'Pipe Dreams', theme: 'pipes',
+      tag: '5:00 O2 Timer • Partypooper Ally',
+      oxygen: 300,
+      note: 'No oxygen — 5 minutes to escape! Your Partypooper ally follows you and defeats monsters.',
+      map: [
+        '###############',
+        '#PA.#.........#',
+        '#.#.#.#######.#',
+        '#.#...#..b..#.#',
+        '#.###.#.###.#.#',
+        '#...#...#K#.#.#',
+        '###.#####.#.#.#',
+        '#...#..B..#...#',
+        '#.#.#.###.###.#',
+        '#.#...#..h..#.#',
+        '#.###.#.###.#.#',
+        '#...#...#...#D#',
+        '###############',
+      ]
+    },
+    {
+      id: 3, name: 'Electrical Station', theme: 'electric',
+      tag: 'Skin Stealers • Sparks',
+      note: 'Dark electrical panels ahead. Watch out for Skin Stealers in the halls!',
+      map: [
+        '#############',
+        '#P..#...s...#',
+        '#.#.#.#####.#',
+        '#.#...#...#.#',
+        '#.###.#.#.#.#',
+        '#...#...#...#',
+        '#.#.#####.###',
+        '#.#..B..#K..#',
+        '#.###.#.###.#',
+        '#..s..#.....#',
+        '#.#.###.###.#',
+        '#.#........D#',
+        '#############',
+      ]
+    },
+    {
+      id: 4, name: 'Abandoned Office', theme: 'office_rain',
+      tag: 'NO entities • Rains 99%!',
+      rain: true,
+      note: 'Take a breather — no monsters here! Just peaceful rain tapping on the office windows.',
+      map: [
+        '#############',
+        '#P..#.......#',
+        '#.#.#.#####.#',
+        '#.#...#...#.#',
+        '#.###.#.#.#.#',
+        '#...#...#...#',
+        '#.#.###.#.#.#',
+        '#.#.....#.#.#',
+        '#.###.###.#.#',
+        '#.....#K..#.#',
+        '#.#.###.###.#',
+        '#.#........D#',
+        '#############',
+      ]
+    },
+    {
+      id: 5, name: 'WORK! (Shift 1)', theme: 'work',
+      tag: 'Smilers • SCP-096',
+      note: 'Time for WORK! Smilers glow in the dark and SCP-096 moves at mid speed.',
+      map: [
+        '#############',
+        '#P..#...m...#',
+        '#.#.#.#####.#',
+        '#.#...#...#.#',
+        '#.###.#.#.#.#',
+        '#...#..0#...#',
+        '#.#.#####.#.#',
+        '#.#..B..#.#.#',
+        '#.###.###.#.#',
+        '#..m..#K..#.#',
+        '#.#.###.###.#',
+        '#.#........D#',
+        '#############',
+      ]
+    },
+    {
+      id: 6, name: 'WORK! (Shift 2)', theme: 'work',
+      tag: 'Smilers • SCP-096 • Ally',
+      note: 'Another WORK! shift — Partypooper is waiting nearby if you want backup!',
+      map: [
+        '###############',
+        '#PA.#...0.....#',
+        '#.#.#.#######.#',
+        '#.#...#...m.#.#',
+        '#.###.#.###.#.#',
+        '#...#...#K#.#.#',
+        '#.#.#####.#.#.#',
+        '#.#..B..#...#.#',
+        '#.###.#.###.#.#',
+        '#..m..#...0.#.#',
+        '#.#.###.###.#.#',
+        '#.#..........D#',
+        '###############',
+      ]
+    },
+    {
+      id: 7, name: 'WORK! (Overtime)', theme: 'work',
+      tag: 'Smilers • SCP-096',
+      note: 'Overtime shift! Grab the Key quickly and keep your Shotgun ready.',
+      map: [
+        '###############',
+        '#P..#...m...#.#',
+        '#.#.#.#####.#.#',
+        '#.#...#..0#...#',
+        '#.###.#.###.#.#',
+        '#...#...#K..#.#',
+        '###.#####.#.#.#',
+        '#...#..B..#.#.#',
+        '#.#.#.###.#.#.#',
+        '#.#...#..m..#.#',
+        '#.###.#.###.#.#',
+        '#...#..0....#D#',
+        '###############',
+      ]
+    },
+    {
+      id: 8, name: 'Thalassophobia', theme: 'thalasso',
+      tag: 'The Thing in Level 8',
+      note: 'Deep flooded corridor... watch the water for The Thing in Level 8!',
+      map: [
+        '###############',
+        '#P..#...t.....#',
+        '#.#.#.#######.#',
+        '#.#...#.....#.#',
+        '#.###.#.###.#.#',
+        '#...#...#K#.#.#',
+        '###.#####.#.#.#',
+        '#...#.....#...#',
+        '#.#.#.###.###.#',
+        '#.#...#..t..#.#',
+        '#.###.#.###.#.#',
+        '#...#..B....#D#',
+        '###############',
+      ]
+    },
+    {
+      id: 9, name: 'Windows (Hall A)', theme: 'windows',
+      tag: 'Windows Traps',
+      note: 'Windows do not move — but stepping too close hurts! Find the Key and slip past.',
+      map: [
+        '#############',
+        '#P..#...w...#',
+        '#.#.#.#####.#',
+        '#.#.w.#...#.#',
+        '#.###.#.w.#.#',
+        '#...#...#...#',
+        '#.#.#####.#.#',
+        '#.#..w..#.#.#',
+        '#.###.###.#.#',
+        '#..B..#K..#.#',
+        '#.#.###.###.#',
+        '#.#...w....D#',
+        '#############',
+      ]
+    },
+    {
+      id: 10, name: 'Windows (Finale)', theme: 'windows',
+      tag: 'Final Escape! • Windows',
+      note: 'Level 10 — the final hallway of Windows! Unlock the door to beat THANOTOPHOBIA!',
+      map: [
+        '###############',
+        '#P..#...w...#.#',
+        '#.#.#.#####.#.#',
+        '#.#.w.#...#...#',
+        '#.###.#.w.###.#',
+        '#...#...#K..#.#',
+        '###.#####.#.#.#',
+        '#...#..w..#.#.#',
+        '#.#.#.###.#.#.#',
+        '#.#...#..w..#.#',
+        '#.###.#.###.#.#',
+        '#...#.B..w..#D#',
+        '###############',
+      ]
+    }
+  ];
+
+  // Exact entity stats from his handwritten Speed Chart
+  const ENTITY_DEFS = {
+    spider:      { name: 'Spider Thing',       speed: 2.35, speedLabel: 'Fast',        hp: 1, dmgRange: 0.58 },
+    thing8:      { name: 'The Thing (Lvl 8)',  speed: 1.78, speedLabel: 'A bit fast',  hp: 2, dmgRange: 0.65 },
+    hound:       { name: 'Hound',              speed: 1.72, speedLabel: 'A bit fast',  hp: 1, dmgRange: 0.58 },
+    scp096:      { name: 'SCP-096',            speed: 1.38, speedLabel: 'Mid',         hp: 2, dmgRange: 0.62 },
+    skinstealer: { name: 'Skin Stealer',       speed: 1.30, speedLabel: 'Mid',         hp: 2, dmgRange: 0.60 },
+    partygoer:   { name: 'Partygoer',          speed: 0.96, speedLabel: 'Slow',        hp: 1, dmgRange: 0.60 },
+    bacteria:    { name: 'Bacteria',           speed: 0.88, speedLabel: 'Slow',        hp: 1, dmgRange: 0.60 },
+    smiler:      { name: 'Smiler',             speed: 1.48, speedLabel: 'Mid',         hp: 1, dmgRange: 0.58 },
+    windows:     { name: 'Windows',            speed: 0.00, speedLabel: 'Stationary',  hp: 99, dmgRange: 0.72 }
+  };
+
+  const CHAR_TO_TYPE = {
+    h: 'hound', s: 'skinstealer', b: 'bacteria', p: 'spider',
+    m: 'smiler', '0': 'scp096', t: 'thing8', w: 'windows'
+  };
+
+  // ==================== THEME COLORS & PROCEDURAL TEXTURES ====================
+  const THEMES = {
+    lobby:       { ceil: '#3a341d', floor: '#8c7d48', fog: [24, 21, 12], wallBase: '#c9b664', wallDark: '#7a6c34', trim: '#52471f', lightTint: '#fff2a6' },
+    habitable:   { ceil: '#2e3133', floor: '#585c5e', fog: [18, 20, 22], wallBase: '#8a8e8a', wallDark: '#555a58', trim: '#3b3e3d', lightTint: '#e6f0f0' },
+    pipes:       { ceil: '#2a221d', floor: '#473c35', fog: [16, 13, 11], wallBase: '#78685c', wallDark: '#4a3f37', trim: '#382a20', lightTint: '#ffd8a8' },
+    electric:    { ceil: '#161b20', floor: '#2b3036', fog: [10, 12, 16], wallBase: '#4c5761', wallDark: '#2c343c', trim: '#1d2228', lightTint: '#a8dfff' },
+    office_rain: { ceil: '#232c36', floor: '#3e4852', fog: [16, 22, 30], wallBase: '#6b7a8a', wallDark: '#414d59', trim: '#29323b', lightTint: '#b8dcff' },
+    work:        { ceil: '#2e3236', floor: '#52565c', fog: [15, 17, 20], wallBase: '#a3a8ad', wallDark: '#666b70', trim: '#3c4045', lightTint: '#e8f4ff' },
+    thalasso:    { ceil: '#0c2733', floor: '#124658', fog: [6, 22, 30],  wallBase: '#206378', wallDark: '#123e4d', trim: '#0b2a36', lightTint: '#70e8ff' },
+    windows:     { ceil: '#161221', floor: '#2b2438', fog: [10, 8, 16],  wallBase: '#4f4366', wallDark: '#2e263d', trim: '#1c1726', lightTint: '#cbb5ff' }
+  };
+
+  const TEX_SIZE = 64;
+  const wallTexCache = {};
+
+  function getWallTexture(themeKey) {
+    if (wallTexCache[themeKey]) return wallTexCache[themeKey];
+    const t = THEMES[themeKey] || THEMES.lobby;
+    const c = document.createElement('canvas');
+    c.width = TEX_SIZE;
+    c.height = TEX_SIZE;
+    const g = c.getContext('2d');
+
+    g.fillStyle = t.wallBase;
+    g.fillRect(0, 0, TEX_SIZE, TEX_SIZE);
+
+    if (themeKey === 'lobby') {
+      // Classic yellow Backrooms pinstripe wallpaper + damp baseboard
+      g.fillStyle = 'rgba(120, 102, 36, 0.25)';
+      for (let x = 2; x < TEX_SIZE; x += 8) g.fillRect(x, 0, 2, TEX_SIZE - 8);
+      g.fillStyle = 'rgba(255, 245, 180, 0.12)';
+      for (let x = 5; x < TEX_SIZE; x += 8) g.fillRect(x, 0, 1, TEX_SIZE - 8);
+      // subtle water stain dots
+      for (let i = 0; i < 16; i++) {
+        g.fillStyle = 'rgba(70, 58, 22, 0.16)';
+        g.fillRect((i * 19) % 60, (i * 23) % 52, 4, 3);
+      }
+      g.fillStyle = t.trim;
+      g.fillRect(0, TEX_SIZE - 8, TEX_SIZE, 8);
+    } else if (themeKey === 'pipes') {
+      // Concrete + horizontal rust pipes
+      g.fillStyle = 'rgba(0,0,0,0.16)';
+      for (let y = 0; y < TEX_SIZE; y += 16) g.fillRect(0, y, TEX_SIZE, 2);
+      g.fillStyle = '#9e6240';
+      g.fillRect(0, 12, TEX_SIZE, 8);
+      g.fillStyle = '#6c7a82';
+      g.fillRect(0, 34, TEX_SIZE, 10);
+      g.fillStyle = 'rgba(255,255,255,0.22)';
+      g.fillRect(0, 13, TEX_SIZE, 2);
+      g.fillRect(0, 35, TEX_SIZE, 2);
+    } else if (themeKey === 'electric') {
+      // Dark electrical breaker panels + hazard stripe
+      g.fillStyle = '#2d343b';
+      g.fillRect(6, 8, 22, 38);
+      g.fillRect(36, 8, 22, 38);
+      g.strokeStyle = '#606d7a';
+      g.strokeRect(6, 8, 22, 38);
+      g.strokeRect(36, 8, 22, 38);
+      // Tiny glowing indicator LEDs
+      g.fillStyle = '#57f2a8'; g.fillRect(10, 14, 3, 3);
+      g.fillStyle = '#ff6b61'; g.fillRect(40, 14, 3, 3);
+      g.fillStyle = '#ffe055'; g.fillRect(45, 14, 3, 3);
+      // Hazard stripe bottom
+      for (let x = -8; x < TEX_SIZE + 8; x += 12) {
+        g.fillStyle = (Math.floor(x / 12) % 2 === 0) ? '#d9b226' : '#1b1d20';
+        g.fillRect(x, TEX_SIZE - 8, 12, 8);
+      }
+    } else if (themeKey === 'office_rain') {
+      // Rainy dark office wall with recessed window pane
+      g.fillStyle = '#4e5d6b';
+      g.fillRect(0, 0, TEX_SIZE, 10);
+      g.fillStyle = '#1b2b3d';
+      g.fillRect(10, 14, 44, 30);
+      g.strokeStyle = '#8fa6bd';
+      g.lineWidth = 2;
+      g.strokeRect(10, 14, 44, 30);
+      g.beginPath(); g.moveTo(32, 14); g.lineTo(32, 44); g.stroke();
+      g.fillStyle = 'rgba(180, 220, 255, 0.35)';
+      g.fillRect(16, 18, 2, 10);
+      g.fillRect(24, 24, 2, 12);
+      g.fillRect(42, 17, 2, 11);
+      g.fillStyle = t.trim;
+      g.fillRect(0, TEX_SIZE - 9, TEX_SIZE, 9);
+    } else if (themeKey === 'work') {
+      // Office/shift wall with "WORK!" sign motif
+      g.fillStyle = 'rgba(0,0,0,0.08)';
+      for (let x = 0; x < TEX_SIZE; x += 16) g.fillRect(x, 0, 1, TEX_SIZE);
+      g.fillStyle = '#f2ede0';
+      g.fillRect(14, 16, 36, 20);
+      g.strokeStyle = '#2d3136';
+      g.strokeRect(14, 16, 36, 20);
+      g.fillStyle = '#c43e35';
+      g.fillRect(18, 22, 28, 3);
+      g.fillStyle = '#2d3136';
+      g.fillRect(20, 28, 24, 2);
+      g.fillStyle = t.trim;
+      g.fillRect(0, TEX_SIZE - 8, TEX_SIZE, 8);
+    } else if (themeKey === 'thalasso') {
+      // Underwater stone/glass tiles with cyan shimmer
+      g.strokeStyle = 'rgba(120, 230, 255, 0.22)';
+      g.lineWidth = 1;
+      for (let y = 0; y < TEX_SIZE; y += 16) g.strokeRect(0, y, TEX_SIZE, 16);
+      for (let x = 0; x < TEX_SIZE; x += 16) g.strokeRect(x, 0, 16, TEX_SIZE);
+      g.fillStyle = 'rgba(100, 240, 255, 0.14)';
+      g.fillRect(6, 10, 18, 4);
+      g.fillRect(36, 38, 16, 4);
+    } else if (themeKey === 'windows') {
+      // Dark eerie hallway lined with faint glowing window
+      g.fillStyle = '#1b1426';
+      g.fillRect(14, 10, 36, 34);
+      g.strokeStyle = '#8b73b8';
+      g.lineWidth = 2;
+      g.strokeRect(14, 10, 36, 34);
+      g.beginPath();
+      g.moveTo(32, 10); g.lineTo(32, 44);
+      g.moveTo(14, 27); g.lineTo(50, 27);
+      g.stroke();
+      g.fillStyle = 'rgba(210, 190, 255, 0.28)';
+      g.fillRect(20, 16, 3, 3);
+      g.fillRect(40, 16, 3, 3);
+      g.fillStyle = t.trim;
+      g.fillRect(0, TEX_SIZE - 8, TEX_SIZE, 8);
+    } else {
+      // Habitable Zone concrete blocks
+      g.strokeStyle = 'rgba(0,0,0,0.22)';
+      for (let y = 0; y < TEX_SIZE; y += 16) g.strokeRect(0, y, TEX_SIZE, 16);
+      g.fillStyle = t.trim;
+      g.fillRect(0, TEX_SIZE - 8, TEX_SIZE, 8);
+    }
+    wallTexCache[themeKey] = c;
+    return c;
+  }
+
+  // ==================== WEB AUDIO SYNTH (100% OFFLINE) ====================
+  const AudioSys = {
+    ctx: null,
+    muted: false,
+    ambientGain: null,
+    osc1: null,
+    osc2: null,
+    stepTimer: 0,
+
+    init() {
+      if (this.ctx) return;
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        this.ctx = new AC();
+        const filt = this.ctx.createBiquadFilter();
+        filt.type = 'lowpass';
+        filt.frequency.value = 170;
+        this.ambientGain = this.ctx.createGain();
+        this.ambientGain.gain.value = this.muted ? 0 : 0.02;
+
+        this.osc1 = this.ctx.createOscillator();
+        this.osc1.type = 'sine';
+        this.osc1.frequency.value = 58;
+        this.osc2 = this.ctx.createOscillator();
+        this.osc2.type = 'triangle';
+        this.osc2.frequency.value = 116;
+        this.osc1.connect(filt);
+        this.osc2.connect(filt);
+        filt.connect(this.ambientGain);
+        this.ambientGain.connect(this.ctx.destination);
+        this.osc1.start();
+        this.osc2.start();
+      } catch (e) {}
+    },
+    resume() {
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+    },
+    setMuted(m) {
+      this.muted = m;
+      if (this.ambientGain && this.ctx) {
+        this.ambientGain.gain.setTargetAtTime(m ? 0 : 0.02, this.ctx.currentTime, 0.08);
+      }
+      document.getElementById('muteBtnTitle').textContent = m ? '🔊 Sound: OFF' : '🔊 Sound: ON';
+      document.getElementById('muteBtnTitle').textContent = m ? '🔇 Sound: OFF' : '🔊 Sound: ON';
+      document.getElementById('muteBtnHud').textContent = m ? '🔇' : '🔊';
+    },
+    toggle() {
+      this.init();
+      this.resume();
+      this.setMuted(!this.muted);
+    },
+    tone(freq, dur, type = 'sine', vol = 0.08, endFreq = null) {
+      if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+      try {
+        const now = this.ctx.currentTime;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(freq, now);
+        if (endFreq !== null) o.frequency.exponentialRampToValueAtTime(Math.max(30, endFreq), now + dur);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(vol, now + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        o.connect(g);
+        g.connect(this.ctx.destination);
+        o.start(now);
+        o.stop(now + dur + 0.02);
+      } catch (e) {}
+    },
+    noise(dur, vol = 0.14, cutoff = 900) {
+      if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+      try {
+        const len = Math.floor(this.ctx.sampleRate * dur);
+        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        const f = this.ctx.createBiquadFilter();
+        f.type = 'lowpass';
+        f.frequency.value = cutoff;
+        const g = this.ctx.createGain();
+        g.gain.value = vol;
+        src.connect(f); f.connect(g); g.connect(this.ctx.destination);
+        src.start();
+      } catch (e) {}
+    },
+    step() { this.tone(85 + Math.random() * 20, 0.05, 'triangle', 0.025, 50); },
+    shotgun() {
+      this.noise(0.28, 0.22, 650);
+      this.tone(130, 0.18, 'sawtooth', 0.12, 38);
+    },
+    glock() {
+      this.noise(0.11, 0.15, 1400);
+      this.tone(240, 0.07, 'square', 0.07, 90);
+    },
+    stun() { this.tone(720, 0.14, 'sine', 0.07, 1080); },
+    keyPickup() {
+      [587, 784, 1046].forEach((f, i) => setTimeout(() => this.tone(f, 0.14, 'triangle', 0.09), i * 65));
+    },
+    doorUnlock() {
+      [440, 554, 659, 880].forEach((f, i) => setTimeout(() => this.tone(f, 0.18, 'triangle', 0.09), i * 80));
+    },
+    balloonTrap() {
+      this.noise(0.14, 0.18, 2200);
+      setTimeout(() => this.tone(260, 0.26, 'sawtooth', 0.06, 130), 70);
+    },
+    hurt() { this.tone(190, 0.22, 'triangle', 0.11, 75); },
+    allyZap() { this.tone(520, 0.1, 'sine', 0.06, 880); },
+    o2Warn() { this.tone(880, 0.08, 'square', 0.04); }
+  };
+
+  // ==================== GAME STATE ====================
+  const canvas = document.getElementById('view3d');
+  const ctx = canvas.getContext('2d');
+  const miniCanvas = document.getElementById('minimap');
+  const mctx = miniCanvas.getContext('2d');
+
+  const state = {
+    mode: 'title', // title | playing | clear | gameover | victory
+    levelIdx: 0,
+    map: [],
+    rows: 0,
+    cols: 0,
+    hearts: 3,
+    hasKey: false,
+    activeSlot: 0, // 0=Shotgun, 1=Glock-17, 2=Key
+    oxygenLeft: null,
+    o2BeepTimer: 0,
+    player: { x: 1.5, y: 1.5, ang: 0, bob: 0, moving: false, invuln: 0 },
+    entities: [],
+    items: [], // {type: 'key'|'balloon'|'door', x, y, taken}
+    ally: null, // Partypooper NPC
+    weaponCooldown: 0,
+    recoil: 0,
+    muzzleFlash: 0,
+    tracerTimer: 0,
+    tracerColor: '#ffe57f',
+    screenFlash: 0,
+    screenFlashColor: '#fff',
+    animTime: 0,
+    flicker: 1,
+    flickerTimer: 0,
+    showTouch: true, // ALWAYS show circular steering wheel & FIRE button on desktop + mobile!
+    adTurnMode: true,
+    steer: { active: false, x: 0, y: 0 },
+    rainDrops: Array.from({ length: 85 }, () => ({ x: Math.random(), y: Math.random(), len: 12 + Math.random() * 18, spd: 0.7 + Math.random() * 0.6 }))
+  };
+
+  const inputs = { fwd: false, back: false, strafeL: false, strafeR: false, turnL: false, turnR: false };
+
+  function clearInputs() {
+    Object.keys(inputs).forEach(k => inputs[k] = false);
+    if (state.steer) { state.steer.active = false; state.steer.x = 0; state.steer.y = 0; }
+    const sk = document.getElementById('steerKnob');
+    if (sk) sk.style.transform = 'translate(0px, 0px) rotate(0deg)';
+  }
+
+  // ==================== LEVEL LOADING ====================
+  function loadLevel(idx) {
+    const def = LEVELS[idx];
+    state.levelIdx = idx;
+    state.rows = def.map.length;
+    state.cols = def.map[0].length;
+    state.map = [];
+    state.entities = [];
+    state.items = [];
+    state.ally = null;
+    state.hasKey = false;
+    state.hearts = 3;
+    state.activeSlot = 0;
+    state.weaponCooldown = 0;
+    state.recoil = 0;
+    state.muzzleFlash = 0;
+    state.tracerTimer = 0;
+    state.oxygenLeft = def.oxygen ? def.oxygen : null;
+
+    for (let r = 0; r < state.rows; r++) {
+      const row = [];
+      for (let c = 0; c < state.cols; c++) {
+        const ch = def.map[r][c];
+        if (ch === '#') {
+          row.push(1);
+        } else {
+          row.push(0);
+          const x = c + 0.5;
+          const y = r + 0.5;
+          if (ch === 'P') {
+            state.player = { x, y, ang: 0, bob: 0, moving: false, invuln: 1.0 };
+          } else if (ch === 'K') {
+            state.items.push({ type: 'key', x, y, taken: false });
+          } else if (ch === 'D') {
+            state.items.push({ type: 'door', x, y, taken: false });
+          } else if (ch === 'B') {
+            state.items.push({ type: 'balloon', x, y, taken: false });
+          } else if (ch === 'A') {
+            state.ally = { x, y, cooldown: 0, active: true };
+          } else if (CHAR_TO_TYPE[ch]) {
+            const type = CHAR_TO_TYPE[ch];
+            const ed = ENTITY_DEFS[type];
+            state.entities.push({
+              type, x, y,
+              hp: ed.hp,
+              stunTimer: 0,
+              hitCooldown: 0,
+              phase: Math.random() * Math.PI * 2,
+              alive: true
+            });
+          }
+        }
+      }
+      state.map.push(row);
+    }
+
+    // Auto-face player toward the longest open corridor from spawn!
+    if (state.player) {
+      const dirs = [
+        { ang: 0, dx: 1, dy: 0 },
+        { ang: Math.PI / 2, dx: 0, dy: 1 },
+        { ang: Math.PI, dx: -1, dy: 0 },
+        { ang: -Math.PI / 2, dx: 0, dy: -1 }
+      ];
+      let bestAng = 0, bestLen = -1;
+      for (const d of dirs) {
+        let len = 0;
+        let tx = state.player.x, ty = state.player.y;
+        while (len < 6) {
+          tx += d.dx * 0.5;
+          ty += d.dy * 0.5;
+          if (isWallAt(tx, ty)) break;
+          len += 0.5;
+        }
+        if (len > bestLen) { bestLen = len; bestAng = d.ang; }
+      }
+      state.player.ang = bestAng;
+    }
+    clearInputs();
+    updateHUD();
+    setMode('playing');
+    document.getElementById('toastBox').innerHTML = '';
+    showToast(def.note, idx === 4 ? 'cyan' : idx === 2 ? 'mint' : 'gold', 3400);
+  }
+
+  function setMode(m) {
+    state.mode = m;
+    document.getElementById('titleOverlay').classList.toggle('visible', m === 'title');
+    document.getElementById('clearOverlay').classList.toggle('visible', m === 'clear');
+    document.getElementById('gameOverOverlay').classList.toggle('visible', m === 'gameover');
+    document.getElementById('victoryOverlay').classList.toggle('visible', m === 'victory');
+    document.getElementById('hud').classList.toggle('visible', m === 'playing' || m === 'clear');
+    document.getElementById('touchPad').classList.toggle('visible', m === 'playing' && state.showTouch);
+  }
+
+  let toastTimer = null;
+  function showToast(text, style = 'gold', ms = 1900) {
+    const box = document.getElementById('toastBox');
+    if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+    box.innerHTML = '';
+    const el = document.createElement('div');
+    el.className = `toast ${style}`;
+    el.textContent = text;
+    box.appendChild(el);
+    const dur = Math.min(2200, Math.max(1300, ms));
+    toastTimer = setTimeout(() => {
+      el.style.transition = 'opacity 0.22s ease';
+      el.style.opacity = '0';
+      setTimeout(() => { if (el.parentNode) el.remove(); }, 230);
+    }, dur);
+  }
+
+  function formatTime(sec) {
+    const s = Math.max(0, Math.ceil(sec));
+    return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  }
+
+  function updateHUD() {
+    const def = LEVELS[state.levelIdx];
+    document.getElementById('lvlBadge').textContent = `LVL ${def.id} — ${def.name}`;
+    let h = '';
+    for (let i = 0; i < 3; i++) h += `<span class="heart ${i < state.hearts ? '' : 'lost'}">❤️</span>`;
+    document.getElementById('heartsEl').innerHTML = h;
+
+    const kb = document.getElementById('keyBadge');
+    kb.textContent = state.hasKey ? '🔑 Key: READY!' : '🔑 Key: Needed';
+    kb.classList.toggle('key-yes', state.hasKey);
+
+    const o2b = document.getElementById('o2Badge');
+    if (state.oxygenLeft !== null) {
+      o2b.style.display = 'inline-flex';
+      o2b.textContent = `🫁 O2: ${formatTime(state.oxygenLeft)}`;
+      o2b.classList.toggle('low', state.oxygenLeft < 45);
+    } else {
+      o2b.style.display = 'none';
+    }
+
+    document.getElementById('slot0').classList.toggle('active', state.activeSlot === 0);
+    document.getElementById('slot1').classList.toggle('active', state.activeSlot === 1);
+    const s2 = document.getElementById('slot2');
+    s2.classList.toggle('active', state.activeSlot === 2);
+    s2.classList.toggle('locked', !state.hasKey);
+    document.getElementById('keySlotState').textContent = state.hasKey ? 'OK' : '🔒';
+  }
+
+  // ==================== COLLISION & WEAPON ====================
+  function isWallAt(x, y) {
+    const c = Math.floor(x);
+    const r = Math.floor(y);
+    if (r < 0 || r >= state.rows || c < 0 || c >= state.cols) return true;
+    return state.map[r][c] === 1;
+  }
+
+  // True iterative circle-vs-AABB closest-point depenetration: smoothly slides around sharp 90-degree corners!
+  function resolveCircleWalls(ent, rad = 0.22) {
+    for (let iter = 0; iter < 3; iter++) {
+      const minC = Math.floor(ent.x - rad) - 1;
+      const maxC = Math.floor(ent.x + rad) + 1;
+      const minR = Math.floor(ent.y - rad) - 1;
+      const maxR = Math.floor(ent.y + rad) + 1;
+      for (let r = minR; r <= maxR; r++) {
+        for (let c = minC; c <= maxC; c++) {
+          if (r >= 0 && r < state.rows && c >= 0 && c < state.cols && state.map[r][c] === 0) continue;
+          const cx = Math.max(c, Math.min(ent.x, c + 1));
+          const cy = Math.max(r, Math.min(ent.y, r + 1));
+          const dx = ent.x - cx;
+          const dy = ent.y - cy;
+          const distSq = dx * dx + dy * dy;
+          if (distSq < rad * rad) {
+            if (distSq > 1e-8) {
+              const dist = Math.sqrt(distSq);
+              const push = rad - dist;
+              ent.x += (dx / dist) * push;
+              ent.y += (dy / dist) * push;
+            } else {
+              // Inside tile fallback: push out along smallest penetration axis
+              const dl = ent.x - c;
+              const dr = (c + 1) - ent.x;
+              const dt = ent.y - r;
+              const db = (r + 1) - ent.y;
+              const m = Math.min(dl, dr, dt, db);
+              if (m === dl) ent.x = c - rad;
+              else if (m === dr) ent.x = c + 1 + rad;
+              else if (m === dt) ent.y = r - rad;
+              else ent.y = r + 1 + rad;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  function moveWithSlide(ent, dx, dy, rad = 0.22) {
+    // Sub-step large moves so we never tunnel through corners
+    const dist = Math.hypot(dx, dy);
+    const steps = Math.max(1, Math.ceil(dist / 0.12));
+    const sx = dx / steps;
+    const sy = dy / steps;
+    for (let i = 0; i < steps; i++) {
+      ent.x += sx;
+      ent.y += sy;
+      resolveCircleWalls(ent, rad);
+    }
+  }
+
+  function hasLOS(x1, y1, x2, y2) {
+    const steps = 16;
+    for (let i = 1; i < steps; i++) {
+      const t = i / steps;
+      if (isWallAt(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t)) return false;
+    }
+    return true;
+  }
+
+  function fireWeapon() {
+    if (state.mode !== 'playing') return;
+    AudioSys.init();
+    AudioSys.resume();
+
+    if (state.activeSlot === 2) {
+      // Holding Key — check if near exit door
+      const door = state.items.find(i => i.type === 'door');
+      if (door && Math.hypot(door.x - state.player.x, door.y - state.player.y) < 1.35) {
+        triggerDoorUnlock();
+      } else {
+        showToast('Walk up to the Exit Door with the Key!', 'mint', 1700);
+      }
+      return;
+    }
+
+    if (state.weaponCooldown > 0) return;
+
+    const isShotgun = state.activeSlot === 0;
+    const stunDur = isShotgun ? 10.0 : 2.0;
+    const maxDist = isShotgun ? 6.5 : 8.5;
+    const cone = isShotgun ? 0.34 : 0.19;
+
+    state.weaponCooldown = isShotgun ? 0.55 : 0.22;
+    state.recoil = isShotgun ? 1.0 : 0.55;
+    state.muzzleFlash = 0.13;
+    state.tracerTimer = 0.12;
+    state.tracerColor = isShotgun ? '#ffda66' : '#85e8ff';
+    state.screenFlash = isShotgun ? 0.22 : 0.10;
+    state.screenFlashColor = '#ffe599';
+
+    if (isShotgun) AudioSys.shotgun();
+    else AudioSys.glock();
+
+    let hitAny = false;
+    for (const e of state.entities) {
+      if (!e.alive || e.type === 'windows') continue;
+      const dx = e.x - state.player.x;
+      const dy = e.y - state.player.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxDist) continue;
+      let diff = Math.atan2(dy, dx) - state.player.ang;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      if (Math.abs(diff) <= cone && hasLOS(state.player.x, state.player.y, e.x, e.y)) {
+        e.stunTimer = Math.max(e.stunTimer, stunDur);
+        hitAny = true;
+      }
+    }
+
+    if (hitAny) {
+      AudioSys.stun();
+      showToast(isShotgun ? 'BOOM! Monster stunned for 10s!' : 'ZAP! Monster stunned for 2s!', 'cyan', 1500);
+    }
+  }
+
+  function triggerDoorUnlock() {
+    if (!state.hasKey) {
+      showToast('Locked! Find the glowing Key first.', 'gold', 1700);
+      return;
+    }
+    AudioSys.doorUnlock();
+    if (state.levelIdx + 1 >= LEVELS.length) {
+      setMode('victory');
+    } else {
+      const next = LEVELS[state.levelIdx + 1];
+      document.getElementById('clearSub').textContent = `Next: Level ${next.id} — ${next.name}`;
+      document.getElementById('clearNote').textContent = next.note;
+      setMode('clear');
+    }
+  }
+
+  function triggerGameOver(title, msg) {
+    document.getElementById('goTitle').textContent = title;
+    document.getElementById('goSub').textContent = `Level ${LEVELS[state.levelIdx].id} — ${LEVELS[state.levelIdx].name}`;
+    document.getElementById('goMsg').textContent = msg;
+    setMode('gameover');
+  }
+
+  // ==================== UPDATE LOOP ====================
+  function update(dt) {
+    state.animTime += dt;
+    state.flickerTimer -= dt;
+    if (state.flickerTimer <= 0) {
+      state.flickerTimer = 0.14 + Math.random() * 0.35;
+      state.flicker = Math.random() < 0.08 ? 0.86 : 0.96 + Math.random() * 0.04;
+    }
+
+    // Rain animation (Level 4 Abandoned Office!)
+    const def = LEVELS[state.levelIdx];
+    if (def && def.rain) {
+      for (const r of state.rainDrops) {
+        r.y += r.spd * dt;
+        r.x -= 0.08 * dt;
+        if (r.y > 1.05) { r.y = -0.05; r.x = Math.random() * 1.1; }
+      }
+    }
+
+    if (state.mode !== 'playing') return;
+
+    const p = state.player;
+    if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
+    if (state.weaponCooldown > 0) state.weaponCooldown = Math.max(0, state.weaponCooldown - dt);
+    if (state.recoil > 0) state.recoil = Math.max(0, state.recoil - dt * 4.5);
+    if (state.muzzleFlash > 0) state.muzzleFlash = Math.max(0, state.muzzleFlash - dt);
+    if (state.tracerTimer > 0) state.tracerTimer = Math.max(0, state.tracerTimer - dt);
+    if (state.screenFlash > 0) state.screenFlash = Math.max(0, state.screenFlash - dt * 1.6);
+
+    // Oxygen countdown (Level 2 Pipe Dreams)
+    if (state.oxygenLeft !== null) {
+      state.oxygenLeft -= dt;
+      if (state.oxygenLeft <= 30 && state.oxygenLeft > 0) {
+        state.o2BeepTimer -= dt;
+        if (state.o2BeepTimer <= 0) {
+          state.o2BeepTimer = 1.6;
+          AudioSys.o2Warn();
+        }
+      }
+      if (state.oxygenLeft <= 0) {
+        state.oxygenLeft = 0;
+        AudioSys.hurt();
+        triggerGameOver('Out of Oxygen!', 'Level 2 Pipe Dreams ran out of O2 after 5 minutes. Try again!');
+        return;
+      }
+    }
+
+    // Turning (smooth & responsive; Left = counter-clockwise, Right = clockwise)
+    const turnSpd = 2.15;
+    if (inputs.turnL) p.ang -= turnSpd * dt;
+    if (inputs.turnR) p.ang += turnSpd * dt;
+    // Normalize angle to [-PI, PI]
+    while (p.ang > Math.PI) p.ang -= Math.PI * 2;
+    while (p.ang < -Math.PI) p.ang += Math.PI * 2;
+
+    // Movement: exact 1:1 Minimap-aligned Joystick + keyboard tank controls!
+    const moveSpd = 2.85;
+    let dx = 0, dy = 0;
+    const fx = Math.cos(p.ang), fy = Math.sin(p.ang);
+    const rx = -fy, ry = fx; // Exact right-hand screen vector (+90 deg clockwise)
+
+    // Circular Steering Wheel matches BIG 3D SCENE & HEADING-UP MINIMAP 1:1:
+    // Up = forward in 3D & UP on minimap | Down = back | Left = turn left | Right = turn right
+    if (state.steer.active) {
+      const mag = Math.hypot(state.steer.x, state.steer.y);
+      if (mag > 0.12) {
+        // Horizontal tilt smoothly turns left/right
+        if (Math.abs(state.steer.x) > 0.14) {
+          p.ang += state.steer.x * turnSpd * 1.15 * dt;
+          while (p.ang > Math.PI) p.ang -= Math.PI * 2;
+          while (p.ang < -Math.PI) p.ang += Math.PI * 2;
+        }
+        // Vertical tilt moves strictly forward (up) or backward (down) along updated facing angle
+        const nfx = Math.cos(p.ang), nfy = Math.sin(p.ang);
+        const fwdAmt = -state.steer.y; // up (negative y) => +forward
+        if (Math.abs(fwdAmt) > 0.10) {
+          dx += nfx * fwdAmt;
+          dy += nfy * fwdAmt;
+        }
+      }
+    }
+
+    // Keyboard movement (follows camera facing direction in 3D view)
+    if (inputs.fwd) { dx += fx; dy += fy; }
+    if (inputs.back) { dx -= fx; dy -= fy; }
+    if (inputs.strafeR) { dx += rx; dy += ry; }
+    if (inputs.strafeL) { dx -= rx; dy -= ry; }
+
+    p.moving = Math.hypot(dx, dy) > 0.01;
+    if (p.moving) {
+      const len = Math.hypot(dx, dy);
+      const scale = Math.min(1, len);
+      moveWithSlide(p, (dx / len) * moveSpd * scale * dt, (dy / len) * moveSpd * scale * dt, 0.22);
+      p.bob += dt * 10;
+      AudioSys.stepTimer -= dt;
+      if (AudioSys.stepTimer <= 0) { AudioSys.stepTimer = 0.34; AudioSys.step(); }
+    }
+
+    // Check Items (Key, Exit Door, Balloon Trap)
+    for (const it of state.items) {
+      if (it.taken) continue;
+      const dist = Math.hypot(it.x - p.x, it.y - p.y);
+      if (it.type === 'key' && dist < 0.65) {
+        it.taken = true;
+        state.hasKey = true;
+        AudioSys.keyPickup();
+        showToast('🔑 Key Found! Walk to EXIT door! (Gun ready)', 'mint', 2200);
+      } else if (it.type === 'door' && dist < 0.85) {
+        if (state.hasKey) {
+          triggerDoorUnlock();
+          return;
+        }
+      } else if (it.type === 'balloon' && dist < 0.72) {
+        it.taken = true;
+        AudioSys.balloonTrap();
+        state.screenFlash = 0.35;
+        state.screenFlashColor = '#ff7b70';
+        showToast('🎈 OH NO! Balloon trap summoned a PARTYGOER!', 'coral', 3200);
+        state.entities.push({
+          type: 'partygoer',
+          x: it.x, y: it.y,
+          hp: 1, stunTimer: 0, hitCooldown: 0.8,
+          phase: 0, alive: true
+        });
+      }
+    }
+
+    // Friendly Partypooper Ally (follows player & defeats nearby monsters!)
+    if (state.ally && state.ally.active) {
+      const a = state.ally;
+      const adx = p.x - a.x;
+      const ady = p.y - a.y;
+      const adist = Math.hypot(adx, ady);
+      if (adist > 1.35) {
+        moveWithSlide(a, (adx / adist) * 2.15 * dt, (ady / adist) * 2.15 * dt, 0.22);
+      }
+      if (a.cooldown > 0) a.cooldown -= dt;
+      if (a.cooldown <= 0) {
+        for (const e of state.entities) {
+          if (!e.alive || e.type === 'windows') continue;
+          if (Math.hypot(e.x - a.x, e.y - a.y) < 2.2 && hasLOS(a.x, a.y, e.x, e.y)) {
+            e.alive = false;
+            a.cooldown = 3.5;
+            AudioSys.allyZap();
+            showToast(`💙 Partypooper defeated a ${ENTITY_DEFS[e.type].name}!`, 'cyan', 2400);
+            break;
+          }
+        }
+      }
+    }
+
+    // Update Entities
+    for (const e of state.entities) {
+      if (!e.alive) continue;
+      e.phase += dt * 4.5;
+      if (e.stunTimer > 0) { e.stunTimer = Math.max(0, e.stunTimer - dt); continue; }
+      if (e.hitCooldown > 0) e.hitCooldown = Math.max(0, e.hitCooldown - dt);
+
+      const ed = ENTITY_DEFS[e.type];
+      const edx = p.x - e.x;
+      const edy = p.y - e.y;
+      const edist = Math.hypot(edx, edy);
+
+      if (ed.speed > 0 && edist < 6.8 && edist > 0.28) {
+        // Move toward player smoothly with wall slide
+        const step = ed.speed * dt;
+        moveWithSlide(e, (edx / edist) * step, (edy / edist) * step, 0.22);
+      }
+
+      if (edist < ed.dmgRange && p.invuln <= 0 && e.hitCooldown <= 0) {
+        p.invuln = 1.65;
+        e.hitCooldown = 1.2;
+        state.hearts = Math.max(0, state.hearts - 1);
+        state.screenFlash = 0.38;
+        state.screenFlashColor = '#ff5a52';
+        AudioSys.hurt();
+        showToast(
+          e.type === 'windows'
+            ? '⚠️ Too close to a Window! -1 Heart'
+            : `Ouch! Hit by ${ed.name}! -1 Heart`,
+          'coral', 1900
+        );
+        if (state.hearts <= 0) {
+          triggerGameOver(
+            'Caught!',
+            e.type === 'windows'
+              ? 'A creepy Window caught you! Stay back from them next try.'
+              : `${ed.name} got you! Press Retry to jump back in.`
+          );
+          return;
+        }
+      }
+    }
+
+    updateHUD();
+  }
+
+  // ==================== 3D RAYCASTING RENDERER ====================
+  function render3D() {
+    const W = canvas.width;
+    const H = canvas.height;
+    const def = LEVELS[state.levelIdx] || LEVELS[0];
+    const theme = THEMES[def.theme] || THEMES.lobby;
+    const tex = getWallTexture(def.theme);
+    const p = state.player;
+
+    const bobOff = p.moving ? Math.sin(p.bob) * 6 : 0;
+    const horizon = H / 2 + bobOff;
+
+    // Ceiling gradient
+    const cg = ctx.createLinearGradient(0, 0, 0, horizon);
+    cg.addColorStop(0, theme.ceil);
+    cg.addColorStop(1, `rgb(${theme.fog[0]},${theme.fog[1]},${theme.fog[2]})`);
+    ctx.fillStyle = cg;
+    ctx.fillRect(0, 0, W, Math.max(0, horizon));
+
+    // Floor gradient
+    const fg = ctx.createLinearGradient(0, horizon, 0, H);
+    fg.addColorStop(0, `rgb(${theme.fog[0]},${theme.fog[1]},${theme.fog[2]})`);
+    fg.addColorStop(1, theme.floor);
+    ctx.fillStyle = fg;
+    ctx.fillRect(0, Math.max(0, horizon), W, H - horizon + 2);
+
+    // Subtle animated perspective floor grid lines for crystal-clear forward/back feel
+    ctx.save();
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.16)';
+    ctx.lineWidth = 1.5;
+    const phaseOff = ((state.player.x * Math.cos(p.ang) + state.player.y * Math.sin(p.ang)) % 1 + 1) % 1;
+    for (let k = 1; k <= 8; k++) {
+      const z = k - phaseOff;
+      if (z < 0.25) continue;
+      const yLine = horizon + (H * 0.48) / z;
+      if (yLine > horizon + 4 && yLine < H) {
+        ctx.beginPath();
+        ctx.moveTo(0, yLine);
+        ctx.lineTo(W, yLine);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+
+    // Raycast columns (chunked for silky-smooth 60fps even on iPad/high-DPI!)
+    const strip = W > 900 ? 3 : 2;
+    const numCols = Math.ceil(W / strip);
+    const fov = 1.08;
+    const zBuffer = new Float32Array(numCols);
+    const dirX = Math.cos(p.ang);
+    const dirY = Math.sin(p.ang);
+    const planeX = -dirY * Math.tan(fov / 2);
+    const planeY = dirX * Math.tan(fov / 2);
+
+    for (let i = 0; i < numCols; i++) {
+      const camX = (2 * i) / numCols - 1;
+      const rdx = dirX + planeX * camX;
+      const rdy = dirY + planeY * camX;
+
+      let mapX = Math.floor(p.x);
+      let mapY = Math.floor(p.y);
+      const ddx = rdx === 0 ? 1e9 : Math.abs(1 / rdx);
+      const ddy = rdy === 0 ? 1e9 : Math.abs(1 / rdy);
+
+      let stepX, stepY, sdx, sdy;
+      if (rdx < 0) { stepX = -1; sdx = (p.x - mapX) * ddx; }
+      else { stepX = 1; sdx = (mapX + 1 - p.x) * ddx; }
+      if (rdy < 0) { stepY = -1; sdy = (p.y - mapY) * ddy; }
+      else { stepY = 1; sdy = (mapY + 1 - p.y) * ddy; }
+
+      let hit = false, side = 0, dist = 0;
+      for (let k = 0; k < 28; k++) {
+        if (sdx < sdy) { sdx += ddx; mapX += stepX; side = 0; }
+        else { sdy += ddy; mapY += stepY; side = 1; }
+        if (mapY < 0 || mapY >= state.rows || mapX < 0 || mapX >= state.cols) { hit = true; break; }
+        if (state.map[mapY][mapX] === 1) { hit = true; break; }
+      }
+
+      dist = side === 0 ? (sdx - ddx) : (sdy - ddy);
+      if (dist < 0.08) dist = 0.08;
+      zBuffer[i] = dist;
+
+      const lineH = Math.floor(H / dist);
+      const drawStart = Math.floor(horizon - lineH / 2);
+
+      let wallX = side === 0 ? p.y + dist * rdy : p.x + dist * rdx;
+      wallX -= Math.floor(wallX);
+      const texX = Math.floor(wallX * TEX_SIZE);
+
+      ctx.drawImage(tex, texX, 0, 1, TEX_SIZE, i * strip, drawStart, strip, lineH);
+
+      // Depth fog + side shading + gentle fluorescent flicker
+      let fogAmt = Math.min(0.92, (dist / 8.8) + (side === 1 ? 0.14 : 0));
+      fogAmt = Math.min(0.94, fogAmt + (1 - state.flicker) * 0.45);
+      ctx.fillStyle = `rgba(${theme.fog[0]},${theme.fog[1]},${theme.fog[2]},${fogAmt.toFixed(2)})`;
+      ctx.fillRect(i * strip, drawStart, strip, lineH);
+    }
+
+    // Collect & Z-sort billboard sprites (Entities, Key, Door, Balloon, Partypooper Ally)
+    const sprites = [];
+    for (const it of state.items) {
+      if (it.taken) continue;
+      sprites.push({ kind: it.type, x: it.x, y: it.y, dist: Math.hypot(it.x - p.x, it.y - p.y) });
+    }
+    if (state.ally && state.ally.active) {
+      sprites.push({ kind: 'partypooper', x: state.ally.x, y: state.ally.y, dist: Math.hypot(state.ally.x - p.x, state.ally.y - p.y) });
+    }
+    for (const e of state.entities) {
+      if (!e.alive) continue;
+      sprites.push({ kind: e.type, ent: e, x: e.x, y: e.y, dist: Math.hypot(e.x - p.x, e.y - p.y) });
+    }
+    sprites.sort((a, b) => b.dist - a.dist);
+
+    const invDet = 1.0 / (planeX * dirY - dirX * planeY);
+    for (const sp of sprites) {
+      const sx = sp.x - p.x;
+      const sy = sp.y - p.y;
+      const tx = invDet * (dirY * sx - dirX * sy);
+      const ty = invDet * (-planeY * sx + planeX * sy);
+      if (ty <= 0.18) continue;
+
+      const screenX = Math.floor((W / 2) * (1 + tx / ty));
+      const spH = Math.abs(Math.floor(H / ty));
+      const colIdx = Math.floor(screenX / strip);
+      if (colIdx >= 0 && colIdx < numCols && zBuffer[colIdx] < ty) continue;
+
+      const fog = Math.max(0.15, 1 - ty / 9.2);
+      drawSprite3D(sp, screenX, horizon, spH, fog);
+    }
+
+    // Rain overlay on Level 4 (Abandoned Office)
+    if (def.rain) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(175, 220, 255, 0.34)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      for (const r of state.rainDrops) {
+        const rx = r.x * W;
+        const ry = r.y * H;
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx - 4, ry + r.len);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Screen-space atmospheric vignette
+    const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.25, W / 2, H / 2, Math.max(W, H) * 0.72);
+    vg.addColorStop(0, 'rgba(0,0,0,0)');
+    vg.addColorStop(1, 'rgba(0,0,0,0.48)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Muzzle/hit flash
+    if (state.screenFlash > 0) {
+      ctx.globalAlpha = state.screenFlash;
+      ctx.fillStyle = state.screenFlashColor;
+      ctx.fillRect(0, 0, W, H);
+      ctx.globalAlpha = 1;
+    }
+
+    // Draw First-Person Holdable Item Viewmodel
+    if (state.mode === 'playing') {
+      drawWeaponViewmodel(W, H);
+    }
+
+    // Draw Minimap
+    drawMinimap();
+  }
+
+  function drawSprite3D(sp, cx, horizon, size, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const s = Math.min(size, 420);
+    const yBase = horizon + s * 0.42;
+
+    if (sp.kind === 'key') {
+      const bob = Math.sin(state.animTime * 4) * s * 0.05;
+      ctx.fillStyle = '#ffe54f';
+      ctx.strokeStyle = '#332700';
+      ctx.lineWidth = Math.max(1.5, s * 0.025);
+      ctx.beginPath();
+      ctx.arc(cx, horizon + bob, s * 0.14, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      ctx.fillRect(cx - s * 0.03, horizon + s * 0.12 + bob, s * 0.06, s * 0.22);
+      ctx.fillRect(cx + s * 0.02, horizon + s * 0.24 + bob, s * 0.09, s * 0.05);
+      ctx.fillStyle = '#fff9c4';
+      ctx.font = `900 ${Math.max(10, Math.floor(s * 0.12))}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText('KEY', cx, horizon - s * 0.22 + bob);
+    } else if (sp.kind === 'door') {
+      const dw = s * 0.62;
+      const dh = s * 0.88;
+      ctx.fillStyle = state.hasKey ? '#235941' : '#3a3022';
+      ctx.strokeStyle = state.hasKey ? '#57f2a8' : '#b89f58';
+      ctx.lineWidth = Math.max(2, s * 0.03);
+      ctx.fillRect(cx - dw / 2, yBase - dh, dw, dh);
+      ctx.strokeRect(cx - dw / 2, yBase - dh, dw, dh);
+      // glowing EXIT sign
+      ctx.fillStyle = state.hasKey ? '#65f5b0' : '#ffdf6b';
+      ctx.font = `900 ${Math.max(10, Math.floor(s * 0.12))}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText(state.hasKey ? 'EXIT!' : 'LOCKED', cx, yBase - dh - s * 0.08);
+      // Handle
+      ctx.fillStyle = '#ffd954';
+      ctx.beginPath();
+      ctx.arc(cx + dw * 0.28, yBase - dh * 0.45, Math.max(2.5, s * 0.035), 0, Math.PI * 2);
+      ctx.fill();
+    } else if (sp.kind === 'balloon') {
+      const bob = Math.sin(state.animTime * 3.2) * s * 0.06;
+      // string
+      ctx.strokeStyle = '#d9d2bd';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx, horizon - s * 0.05 + bob);
+      ctx.lineTo(cx, yBase);
+      ctx.stroke();
+      // red balloon trap
+      ctx.fillStyle = '#ff4b4b';
+      ctx.strokeStyle = '#3d0909';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(cx, horizon - s * 0.18 + bob, s * 0.15, s * 0.19, 0, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffdf78';
+      ctx.font = `900 ${Math.max(9, Math.floor(s * 0.09))}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText('TRAP!', cx, horizon - s * 0.43 + bob);
+    } else if (sp.kind === 'partypooper') {
+      // Friendly blue-hooded ally
+      const bob = Math.sin(state.animTime * 3) * s * 0.025;
+      ctx.fillStyle = '#246696';
+      ctx.strokeStyle = '#0d2538';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(cx - s * 0.18, yBase - s * 0.56 + bob, s * 0.36, s * 0.56, s * 0.08);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#daf4ff';
+      ctx.beginPath();
+      ctx.arc(cx, yBase - s * 0.64 + bob, s * 0.16, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      // calm "= ("
+      ctx.fillStyle = '#0c2f4a';
+      ctx.beginPath();
+      ctx.arc(cx - s * 0.05, yBase - s * 0.67 + bob, s * 0.022, 0, Math.PI * 2);
+      ctx.arc(cx + s * 0.05, yBase - s * 0.67 + bob, s * 0.022, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#75e6ff';
+      ctx.font = `900 ${Math.max(9, Math.floor(s * 0.09))}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText('ALLY', cx, yBase - s * 0.85 + bob);
+    } else if (sp.kind === 'hound') {
+      // "not a cat! a dog with girl hair!"
+      const b = Math.sin(sp.ent.phase) * s * 0.03;
+      ctx.fillStyle = '#2e2924';
+      ctx.strokeStyle = '#120f0c';
+      ctx.lineWidth = 2;
+      // Dog body
+      ctx.beginPath();
+      ctx.ellipse(cx, yBase - s * 0.25 + b, s * 0.28, s * 0.15, 0, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      // Long flowing girl hair draping down!
+      ctx.fillStyle = '#1a1510';
+      ctx.beginPath();
+      ctx.ellipse(cx, yBase - s * 0.40 + b, s * 0.20, s * 0.26, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Dog snout/face peeking through hair
+      ctx.fillStyle = '#5c4c3e';
+      ctx.beginPath();
+      ctx.arc(cx, yBase - s * 0.44 + b, s * 0.13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffd15c';
+      ctx.beginPath();
+      ctx.arc(cx - s * 0.05, yBase - s * 0.46 + b, s * 0.028, 0, Math.PI * 2);
+      ctx.arc(cx + s * 0.05, yBase - s * 0.46 + b, s * 0.028, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (sp.kind === 'skinstealer') {
+      ctx.fillStyle = '#b9b4ab';
+      ctx.strokeStyle = '#332f29';
+      ctx.lineWidth = 2;
+      ctx.fillRect(cx - s * 0.14, yBase - s * 0.72, s * 0.28, s * 0.72);
+      ctx.beginPath(); ctx.arc(cx, yBase - s * 0.80, s * 0.14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // elongated arms
+      ctx.fillRect(cx - s * 0.26, yBase - s * 0.65, s * 0.09, s * 0.50);
+      ctx.fillRect(cx + s * 0.17, yBase - s * 0.65, s * 0.09, s * 0.50);
+      ctx.fillStyle = '#1f1c18';
+      ctx.beginPath();
+      ctx.arc(cx - s * 0.05, yBase - s * 0.82, s * 0.022, 0, Math.PI * 2);
+      ctx.arc(cx + s * 0.05, yBase - s * 0.82, s * 0.022, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (sp.kind === 'bacteria') {
+      // Chaotic dark tangled wire creature
+      ctx.strokeStyle = '#141210';
+      ctx.lineWidth = Math.max(2, s * 0.035);
+      for (let i = 0; i < 6; i++) {
+        const a = sp.ent.phase + i * 1.1;
+        ctx.beginPath();
+        ctx.moveTo(cx, yBase - s * 0.35);
+        ctx.quadraticCurveTo(
+          cx + Math.cos(a) * s * 0.34, yBase - s * 0.55 + Math.sin(a) * s * 0.22,
+          cx + Math.sin(a * 1.3) * s * 0.28, yBase - s * 0.05
+        );
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#fff1b8';
+      ctx.beginPath();
+      ctx.arc(cx - s * 0.06, yBase - s * 0.42, s * 0.025, 0, Math.PI * 2);
+      ctx.arc(cx + s * 0.06, yBase - s * 0.42, s * 0.025, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (sp.kind === 'spider') {
+      // Fast Spider Thing
+      ctx.strokeStyle = '#171417';
+      ctx.lineWidth = Math.max(2, s * 0.03);
+      for (let side of [-1, 1]) {
+        for (let k = 0; k < 4; k++) {
+          ctx.beginPath();
+          ctx.moveTo(cx, yBase - s * 0.26);
+          ctx.lineTo(cx + side * (s * 0.22 + k * s * 0.04), yBase - s * 0.34 + k * s * 0.05);
+          ctx.lineTo(cx + side * (s * 0.32 + k * s * 0.05), yBase - s * 0.02);
+          ctx.stroke();
+        }
+      }
+      ctx.fillStyle = '#241e26';
+      ctx.beginPath();
+      ctx.ellipse(cx, yBase - s * 0.26, s * 0.16, s * 0.12, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ff6d61';
+      ctx.beginPath();
+      ctx.arc(cx - s * 0.05, yBase - s * 0.28, s * 0.026, 0, Math.PI * 2);
+      ctx.arc(cx + s * 0.05, yBase - s * 0.28, s * 0.026, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (sp.kind === 'smiler') {
+      // Glowing wide eyes + grin piercing the fog
+      const b = Math.sin(sp.ent.phase) * s * 0.04;
+      ctx.fillStyle = '#ffffff';
+      ctx.shadowColor = '#ffffff';
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.arc(cx - s * 0.11, horizon - s * 0.16 + b, s * 0.055, 0, Math.PI * 2);
+      ctx.arc(cx + s * 0.11, horizon - s * 0.16 + b, s * 0.055, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = Math.max(2, s * 0.045);
+      ctx.beginPath();
+      ctx.arc(cx, horizon - s * 0.04 + b, s * 0.18, 0.2, Math.PI - 0.2);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+    } else if (sp.kind === 'scp096') {
+      // Tall pale hunched figure
+      ctx.fillStyle = '#e0dbd2';
+      ctx.strokeStyle = '#3b3730';
+      ctx.lineWidth = 2;
+      ctx.fillRect(cx - s * 0.12, yBase - s * 0.78, s * 0.24, s * 0.78);
+      ctx.beginPath(); ctx.arc(cx, yBase - s * 0.85, s * 0.13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillRect(cx - s * 0.24, yBase - s * 0.70, s * 0.08, s * 0.58);
+      ctx.fillRect(cx + s * 0.16, yBase - s * 0.70, s * 0.08, s * 0.58);
+      ctx.fillStyle = '#1f1c18';
+      ctx.fillRect(cx - s * 0.05, yBase - s * 0.83, s * 0.10, s * 0.07);
+    } else if (sp.kind === 'thing8') {
+      // Long serpentine aquatic silhouette (Level 8 Thalassophobia!)
+      ctx.strokeStyle = '#0e2f3d';
+      ctx.lineWidth = Math.max(4, s * 0.12);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx - s * 0.35, yBase - s * 0.08);
+      ctx.bezierCurveTo(
+        cx - s * 0.15, yBase - s * 0.65 + Math.sin(sp.ent.phase) * s * 0.08,
+        cx + s * 0.15, yBase - s * 0.10 - Math.sin(sp.ent.phase) * s * 0.08,
+        cx + s * 0.28, yBase - s * 0.56
+      );
+      ctx.stroke();
+      ctx.fillStyle = '#70f2ff';
+      ctx.beginPath();
+      ctx.arc(cx + s * 0.26, yBase - s * 0.58, s * 0.036, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (sp.kind === 'partygoer') {
+      // Yellow-suited smiley "=)" chaser
+      ctx.fillStyle = '#f2c82e';
+      ctx.strokeStyle = '#3b2b05';
+      ctx.lineWidth = 2;
+      ctx.fillRect(cx - s * 0.18, yBase - s * 0.55, s * 0.36, s * 0.55);
+      ctx.beginPath(); ctx.arc(cx, yBase - s * 0.65, s * 0.16, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#d42c24';
+      ctx.beginPath();
+      ctx.arc(cx - s * 0.05, yBase - s * 0.68, s * 0.025, 0, Math.PI * 2);
+      ctx.arc(cx + s * 0.05, yBase - s * 0.68, s * 0.025, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#d42c24';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(cx, yBase - s * 0.63, s * 0.08, 0.2, Math.PI - 0.2); ctx.stroke();
+    } else if (sp.kind === 'windows') {
+      // Stationary eerie window trap
+      const ww = s * 0.52;
+      const wh = s * 0.58;
+      ctx.fillStyle = '#120d1f';
+      ctx.strokeStyle = '#a48ae0';
+      ctx.lineWidth = Math.max(2, s * 0.03);
+      ctx.fillRect(cx - ww / 2, horizon - wh / 2, ww, wh);
+      ctx.strokeRect(cx - ww / 2, horizon - wh / 2, ww, wh);
+      ctx.beginPath();
+      ctx.moveTo(cx, horizon - wh / 2); ctx.lineTo(cx, horizon + wh / 2);
+      ctx.moveTo(cx - ww / 2, horizon); ctx.lineTo(cx + ww / 2, horizon);
+      ctx.stroke();
+      ctx.fillStyle = '#dfd1ff';
+      ctx.beginPath();
+      ctx.arc(cx - ww * 0.18, horizon - wh * 0.12, s * 0.032, 0, Math.PI * 2);
+      ctx.arc(cx + ww * 0.18, horizon - wh * 0.12, s * 0.032, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Stunned indicator + countdown
+    if (sp.ent && sp.ent.stunTimer > 0) {
+      ctx.fillStyle = '#6fe3ff';
+      ctx.font = `900 ${Math.max(11, Math.floor(s * 0.13))}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText(`STUN ${Math.ceil(sp.ent.stunTimer)}s`, cx, yBase - s * 0.96);
+    }
+
+    ctx.restore();
+  }
+
+  function drawWeaponViewmodel(W, H) {
+    const bob = state.player.moving ? Math.sin(state.player.bob * 2) * 5 : 0;
+    const rec = state.recoil * 26;
+    const bx = W * 0.5 + Math.min(180, W * 0.22);
+    const by = H - 80 + bob + rec;
+
+    ctx.save();
+    if (state.tracerTimer > 0 && state.activeSlot !== 2) {
+      ctx.save();
+      ctx.strokeStyle = state.tracerColor;
+      ctx.globalAlpha = Math.min(1, state.tracerTimer / 0.12);
+      ctx.lineWidth = state.activeSlot === 0 ? 5 : 3;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(bx, by - 58);
+      ctx.lineTo(W / 2, H / 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    if (state.activeSlot === 0) {
+      // Double Barrel Shotgun
+      ctx.fillStyle = '#6b4728';
+      ctx.strokeStyle = '#24160a';
+      ctx.lineWidth = 3;
+      ctx.fillRect(bx - 22, by + 18, 44, 90);
+      ctx.fillStyle = '#3a3f45';
+      ctx.fillRect(bx - 20, by - 58, 17, 82);
+      ctx.fillRect(bx + 3, by - 58, 17, 82);
+      ctx.strokeRect(bx - 20, by - 58, 17, 82);
+      ctx.strokeRect(bx + 3, by - 58, 17, 82);
+      if (state.muzzleFlash > 0) {
+        ctx.fillStyle = '#ffeb80';
+        ctx.beginPath();
+        ctx.arc(bx, by - 72, 34, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (state.activeSlot === 1) {
+      // Glock-17
+      ctx.fillStyle = '#292d33';
+      ctx.strokeStyle = '#0e1012';
+      ctx.lineWidth = 2.5;
+      ctx.fillRect(bx - 12, by + 6, 24, 78);
+      ctx.fillStyle = '#474d54';
+      ctx.fillRect(bx - 14, by - 46, 28, 56);
+      ctx.strokeRect(bx - 14, by - 46, 28, 56);
+      if (state.muzzleFlash > 0) {
+        ctx.fillStyle = '#ffd966';
+        ctx.beginPath();
+        ctx.arc(bx, by - 56, 20, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else {
+      // Golden Exit Key held up
+      ctx.fillStyle = '#ffe54f';
+      ctx.strokeStyle = '#332700';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(bx, by - 26, 22, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      ctx.fillRect(bx - 6, by - 6, 12, 46);
+      ctx.fillRect(bx + 4, by + 16, 16, 9);
+    }
+    ctx.restore();
+  }
+
+  function getCompassLabel(ang) {
+    // World: 0=E, PI/2=S, PI=W, -PI/2=N
+    const deg = ((ang * 180 / Math.PI) % 360 + 360) % 360;
+    const dirs = ['E', 'SE', 'S', 'SW', 'W', 'NW', 'N', 'NE'];
+    return dirs[Math.round(deg / 45) % 8];
+  }
+
+  function drawMinimap() {
+    const mw = miniCanvas.width;
+    const mh = miniCanvas.height;
+    mctx.clearRect(0, 0, mw, mh);
+    if (!state.rows || !state.cols) return;
+
+    // Update top compass badge
+    const cb = document.getElementById('compassBar');
+    if (cb) cb.textContent = `▲ ${getCompassLabel(state.player.ang)}`;
+
+    // Unclipped Heading-Up Full Minimap:
+    // Rotates around MAP CENTER using constant diagonal scale so ALL 4 corners stay 100% inside at 0-360 deg!
+    // Big 3D Forward = Minimap UP | Back = DOWN | Left = LEFT | Right = RIGHT
+    const pad = 14;
+    const diag = Math.hypot(state.cols, state.rows);
+    const cell = (Math.min(mw, mh) - pad * 2) / diag;
+    const midX = mw / 2;
+    const midY = mh / 2;
+    const mapCX = state.cols / 2;
+    const mapCY = state.rows / 2;
+    const rot = -state.player.ang - Math.PI / 2;
+    const cosR = Math.cos(rot);
+    const sinR = Math.sin(rot);
+
+    mctx.fillStyle = 'rgba(12, 11, 8, 0.92)';
+    mctx.fillRect(0, 0, mw, mh);
+
+    mctx.save();
+    mctx.translate(midX, midY);
+    mctx.rotate(rot);
+    mctx.translate(-mapCX * cell, -mapCY * cell);
+
+    // Walls & floors
+    for (let r = 0; r < state.rows; r++) {
+      for (let c = 0; c < state.cols; c++) {
+        mctx.fillStyle = state.map[r][c] === 1 ? 'rgba(225,205,125,0.68)' : 'rgba(30,27,18,0.94)';
+        mctx.fillRect(c * cell, r * cell, cell - 0.35, cell - 0.35);
+      }
+    }
+
+    // Items: Key (gold), Exit Door (emerald), Balloon Trap (red)
+    for (const it of state.items) {
+      if (it.taken) continue;
+      mctx.fillStyle = it.type === 'key' ? '#ffe055' : it.type === 'door' ? '#57f2a8' : '#ff4b4b';
+      mctx.beginPath();
+      mctx.arc(it.x * cell, it.y * cell, Math.max(4.5, cell * 0.48), 0, Math.PI * 2);
+      mctx.fill();
+      mctx.strokeStyle = '#14110a';
+      mctx.lineWidth = 1.2;
+      mctx.stroke();
+    }
+
+    // Friendly Partypooper Ally (cyan)
+    if (state.ally && state.ally.active) {
+      mctx.fillStyle = '#57d8ff';
+      mctx.beginPath();
+      mctx.arc(state.ally.x * cell, state.ally.y * cell, Math.max(4.0, cell * 0.38), 0, Math.PI * 2);
+      mctx.fill();
+    }
+
+    // Entities (coral, or cyan when stunned)
+    for (const e of state.entities) {
+      if (!e.alive) continue;
+      mctx.fillStyle = e.stunTimer > 0 ? '#78e7ff' : '#ff6b61';
+      mctx.beginPath();
+      mctx.arc(e.x * cell, e.y * cell, Math.max(3.6, cell * 0.32), 0, Math.PI * 2);
+      mctx.fill();
+    }
+    mctx.restore();
+
+    // Compute player's TRUE rotated screen position on the minimap
+    const relX = (state.player.x - mapCX) * cell;
+    const relY = (state.player.y - mapCY) * cell;
+    const px = midX + (relX * cosR - relY * sinR);
+    const py = midY + (relX * sinR + relY * cosR);
+
+    // Draw player FOV cone + yellow arrow ALWAYS pointing STRAIGHT UP matching big 3D scene!
+    mctx.save();
+    mctx.translate(px, py);
+    mctx.fillStyle = 'rgba(255, 232, 92, 0.28)';
+    mctx.beginPath();
+    mctx.moveTo(0, 0);
+    mctx.arc(0, 0, Math.max(20, cell * 2.6), -Math.PI / 2 - 0.5, -Math.PI / 2 + 0.5);
+    mctx.closePath();
+    mctx.fill();
+
+    mctx.fillStyle = '#ffe85c';
+    mctx.strokeStyle = '#181409';
+    mctx.lineWidth = 1.8;
+    mctx.beginPath();
+    mctx.moveTo(0, -10);
+    mctx.lineTo(7, 7);
+    mctx.lineTo(0, 3.5);
+    mctx.lineTo(-7, 7);
+    mctx.closePath();
+    mctx.fill();
+    mctx.stroke();
+    mctx.restore();
+
+    mctx.fillStyle = 'rgba(255, 238, 168, 0.80)';
+    mctx.font = 'bold 14px sans-serif';
+    mctx.textAlign = 'left';
+    mctx.fillText('FULL MAP (tap)', 8, mh - 8);
+    mctx.textAlign = 'center';
+    mctx.fillText('↑', midX, 16);
+  }
+
+  // ==================== CONTROLS & WIRING ====================
+  function buildLevelGrid() {
+    const g = document.getElementById('levelGrid');
+    g.innerHTML = '';
+    for (const lv of LEVELS) {
+      const btn = document.createElement('button');
+      btn.className = 'lvl-card';
+      btn.innerHTML = `<div class="lnum">LEVEL ${lv.id}</div><div class="lname">${lv.name}</div><div class="ltag">${lv.tag}</div>`;
+      btn.addEventListener('click', () => { AudioSys.init(); AudioSys.resume(); loadLevel(lv.id); });
+      g.appendChild(btn);
+    }
+  }
+
+  window.addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase();
+    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) {
+      e.preventDefault();
+    }
+    if (k === 'w' || k === 'arrowup') { inputs.fwd = true; }
+    if (k === 's' || k === 'arrowdown') { inputs.back = true; }
+    if (k === 'a') {
+      if (state.adTurnMode) inputs.turnL = true;
+      else inputs.strafeL = true;
+    }
+    if (k === 'd') {
+      if (state.adTurnMode) inputs.turnR = true;
+      else inputs.strafeR = true;
+    }
+    if (k === 'q' || k === 'arrowleft') { inputs.turnL = true; }
+    if (k === 'e' || k === 'arrowright') { inputs.turnR = true; }
+    if (k === '1') { state.activeSlot = 0; updateHUD(); }
+    if (k === '2') { state.activeSlot = 1; updateHUD(); }
+    if (k === '3' && state.hasKey) { state.activeSlot = 2; updateHUD(); }
+    if ((k === ' ' || k === 'f') && state.mode === 'playing') { fireWeapon(); }
+    if (k === 'm') AudioSys.toggle();
+  });
+
+  window.addEventListener('keyup', (e) => {
+    const k = e.key.toLowerCase();
+    if (k === 'w' || k === 'arrowup') inputs.fwd = false;
+    if (k === 's' || k === 'arrowdown') inputs.back = false;
+    if (k === 'a') { inputs.turnL = false; inputs.strafeL = false; }
+    if (k === 'd') { inputs.turnR = false; inputs.strafeR = false; }
+    if (k === 'q' || k === 'arrowleft') inputs.turnL = false;
+    if (k === 'e' || k === 'arrowright') inputs.turnR = false;
+  });
+
+  // Prevent stuck movement keys when switching tabs or losing window focus!
+  window.addEventListener('blur', clearInputs);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) clearInputs();
+  });
+
+  // Mouse controls: quick left-click shoots • horizontal drag turns • vertical drag moves fwd/back • wheel moves fwd/back!
+  let dragging = false, lastMX = 0, lastMY = 0, totalDragDist = 0, dragBtn = 0;
+  canvas.addEventListener('pointerdown', (e) => {
+    if (state.mode !== 'playing') return;
+    dragging = true;
+    dragBtn = e.button;
+    lastMX = e.clientX;
+    lastMY = e.clientY;
+    totalDragDist = 0;
+    AudioSys.init(); AudioSys.resume();
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!dragging || state.mode !== 'playing') return;
+    const dx = e.clientX - lastMX;
+    const dy = e.clientY - lastMY;
+    lastMX = e.clientX;
+    lastMY = e.clientY;
+    totalDragDist += Math.hypot(dx, dy);
+
+    // Horizontal drag smoothly turns Left / Right
+    state.player.ang += dx * 0.0055;
+    while (state.player.ang > Math.PI) state.player.ang -= Math.PI * 2;
+    while (state.player.ang < -Math.PI) state.player.ang += Math.PI * 2;
+
+    // Canvas drag strictly rotates camera (left/right); use Scroll Wheel, W/S/Up/Down, or Steering Arrow to move!
+  });
+  let lastShotClickMs = 0;
+  function tryClickShoot(distMoved) {
+    const now = performance.now();
+    if (state.mode === 'playing' && distMoved < 10 && now - lastShotClickMs > 90) {
+      lastShotClickMs = now;
+      fireWeapon();
+    }
+  }
+  window.addEventListener('pointerup', (e) => {
+    if (dragging && dragBtn === 0) {
+      tryClickShoot(totalDragDist);
+    }
+    dragging = false;
+  });
+  window.addEventListener('pointercancel', () => { dragging = false; });
+  // Extra fallback for browsers/trackpads where click fires cleanly without pointerup matching
+  canvas.addEventListener('click', (e) => {
+    if (e.button === 0 && totalDragDist < 10) {
+      tryClickShoot(0);
+    }
+  });
+
+  // Mouse wheel: scroll UP = move forward, scroll DOWN = move backward!
+  canvas.addEventListener('wheel', (e) => {
+    if (state.mode !== 'playing') return;
+    e.preventDefault();
+    AudioSys.init(); AudioSys.resume();
+    const dir = e.deltaY < 0 ? 1 : -1;
+    const step = dir * 0.34;
+    const fx = Math.cos(state.player.ang);
+    const fy = Math.sin(state.player.ang);
+    moveWithSlide(state.player, fx * step, fy * step, 0.22);
+    state.player.bob += 0.7;
+    AudioSys.step();
+  }, { passive: false });
+
+  // Hotbar slots
+  document.querySelectorAll('.slot').forEach(el => {
+    el.addEventListener('click', () => {
+      const idx = Number(el.dataset.slot);
+      if (idx === 2 && !state.hasKey) {
+        showToast('Find the Key first to unlock slot 3!', 'gold', 1500);
+        return;
+      }
+      state.activeSlot = idx;
+      updateHUD();
+    });
+  });
+
+  // Steering Arrow Joystick handlers (tilt arrow toward desired direction!)
+  const steerPad = document.getElementById('steerPad');
+  const steerKnob = document.getElementById('steerKnob');
+  let steerPid = null;
+  function updateSteerFromEvent(e) {
+    const r = steerPad.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    const maxR = r.width * 0.36;
+    let dx = e.clientX - cx;
+    let dy = e.clientY - cy;
+    const dist = Math.hypot(dx, dy);
+    if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+    state.steer.active = true;
+    state.steer.x = dx / maxR;
+    state.steer.y = dy / maxR;
+    const tiltDeg = Math.atan2(dy, dx) * 180 / Math.PI + 90;
+    steerKnob.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) rotate(${dist > 6 ? tiltDeg.toFixed(1) : 0}deg)`;
+  }
+  steerPad.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    AudioSys.init(); AudioSys.resume();
+    steerPid = e.pointerId;
+    steerPad.setPointerCapture?.(e.pointerId);
+    updateSteerFromEvent(e);
+  });
+  steerPad.addEventListener('pointermove', (e) => {
+    if (steerPid !== e.pointerId) return;
+    e.preventDefault();
+    updateSteerFromEvent(e);
+  });
+  function releaseSteer(e) {
+    if (steerPid !== e.pointerId) return;
+    steerPid = null;
+    state.steer.active = false;
+    state.steer.x = 0;
+    state.steer.y = 0;
+    steerKnob.style.transform = 'translate(0px, 0px) rotate(0deg)';
+  }
+  steerPad.addEventListener('pointerup', releaseSteer);
+  steerPad.addEventListener('pointercancel', releaseSteer);
+
+  // On-screen touch buttons
+  document.querySelectorAll('[data-act]').forEach(btn => {
+    const act = btn.dataset.act;
+    const on = (e) => { e.preventDefault(); AudioSys.init(); AudioSys.resume(); inputs[act] = true; btn.classList.add('active'); };
+    const off = (e) => { e.preventDefault(); inputs[act] = false; btn.classList.remove('active'); };
+    btn.addEventListener('pointerdown', on);
+    btn.addEventListener('pointerup', off);
+    btn.addEventListener('pointercancel', off);
+    btn.addEventListener('pointerleave', off);
+  });
+  const fireBtnEl = document.getElementById('fireTouchBtn');
+  fireBtnEl.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); tryClickShoot(0); });
+  fireBtnEl.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); tryClickShoot(0); });
+
+  // UI buttons
+  document.getElementById('playL0Btn').addEventListener('click', () => { AudioSys.init(); AudioSys.resume(); loadLevel(0); });
+  document.getElementById('openGuideBtn').addEventListener('click', () => document.getElementById('guideOverlay').classList.add('visible'));
+  document.getElementById('adModeBtn').addEventListener('click', () => {
+    clearInputs();
+    state.adTurnMode = !state.adTurnMode;
+    document.getElementById('adModeBtn').textContent = state.adTurnMode ? 'A/D: TURN' : 'A/D: STRAFE';
+    showToast(state.adTurnMode ? 'A / D keys now TURN smoothly!' : 'A / D keys now STRAFE sideways!', 'cyan', 1600);
+  });
+  document.getElementById('guideBtnHud').addEventListener('click', () => document.getElementById('guideOverlay').classList.add('visible'));
+  document.getElementById('closeGuideBtn').addEventListener('click', () => document.getElementById('guideOverlay').classList.remove('visible'));
+  document.getElementById('muteBtnTitle').addEventListener('click', () => AudioSys.toggle());
+  document.getElementById('muteBtnHud').addEventListener('click', () => AudioSys.toggle());
+  document.getElementById('touchToggleHud').addEventListener('click', () => {
+    state.showTouch = !state.showTouch;
+    document.getElementById('touchPad').classList.toggle('visible', state.mode === 'playing' && state.showTouch);
+  });
+  miniCanvas.addEventListener('click', (e) => {
+    e.stopPropagation();
+    miniCanvas.classList.toggle('expanded');
+  });
+  document.getElementById('menuBtnHud').addEventListener('click', () => setMode('title'));
+  document.getElementById('nextLevelBtn').addEventListener('click', () => loadLevel(state.levelIdx + 1));
+  document.getElementById('menuFromClearBtn').addEventListener('click', () => setMode('title'));
+  document.getElementById('retryBtn').addEventListener('click', () => loadLevel(state.levelIdx));
+  document.getElementById('menuFromGoBtn').addEventListener('click', () => setMode('title'));
+  document.getElementById('playAgainWinBtn').addEventListener('click', () => loadLevel(0));
+  document.getElementById('menuFromWinBtn').addEventListener('click', () => setMode('title'));
+
+  // Resize & loop
+  function resize() {
+    canvas.width = Math.max(320, Math.floor(window.innerWidth));
+    canvas.height = Math.max(240, Math.floor(window.innerHeight));
+  }
+  window.addEventListener('resize', resize);
+
+  let lastTime = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+    lastTime = now;
+    update(dt);
+    render3D();
+    requestAnimationFrame(loop);
+  }
+
+  window.addEventListener('load', () => {
+    buildLevelGrid();
+    resize();
+    loadLevel(0);
+    setMode('title');
+    lastTime = performance.now();
+    requestAnimationFrame(loop);
+  });
+})();
+</script>
+</body>
+</html>
